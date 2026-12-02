@@ -81,6 +81,8 @@ docker compose up --build -V
 ├── .gitignore
 ├── .nvmrc                # Node.js のバージョン（22.23.5）
 ├── .python-version       # Python のバージョン（3.12.14）
+├── docs/
+│   └── decisions/        # 技術選定の記録（ADR）
 ├── frontend/             # 読者向けサイト（Next.js）
 │   ├── Dockerfile
 │   ├── package.json
