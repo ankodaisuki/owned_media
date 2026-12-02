@@ -82,8 +82,8 @@ docker compose up --build -V
 │   └── workflows/
 │       └── ci.yml        # CI（PR ごとの自動チェック）
 ├── .gitignore
-├── .nvmrc                # Node.js のバージョン（22.23.5）
-├── .python-version       # Python のバージョン（3.12.14）
+├── .nvmrc                # Node.js のバージョン
+├── .python-version       # Python のバージョン
 ├── docs/
 │   ├── ci-cd.md          # CI/CD で何を検査しているか
 │   └── decisions/        # 技術選定の記録（ADR）
