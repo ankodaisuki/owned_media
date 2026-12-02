@@ -37,3 +37,6 @@ __pycache__/
 # DB ファイル
 *.sqlite
 *.sqlite3
+
+# 個人の作業メモ（リポジトリの読み手向けではない）
+tasks.md
