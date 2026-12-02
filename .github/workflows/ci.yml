@@ -1,0 +1,34 @@
+# ワークフローの名前。GitHub の「Actions」タブや PR のチェック欄に表示される
+name: CI
+
+# いつ動かすか
+on:
+  pull_request:          # PR を作ったとき・PR にプッシュしたとき
+  push:
+    branches: [main]     # main にマージされたとき
+
+# このワークフローに与える権限（コードを読むだけ）
+permissions:
+  contents: read         # リポジトリの中身を読むことだけを許す（書き込みは許さない）
+
+# ジョブ（まとめて実行する作業のかたまり）の一覧。ジョブが複数あると並列で動く
+jobs:
+  setup:                           # ジョブの ID（ファイルの中で使う名前）
+    name: setup (Node.js)          # 画面に表示される名前
+    runs-on: ubuntu-latest         # GitHub が用意する Linux の仮想マシンで動かす（実行のたびに新品が用意される）
+    timeout-minutes: 10            # 10 分を超えたら止める（無限ループなどで止まらないときの保険）
+
+    # ステップ（ジョブの中で上から順に実行する手順）の一覧
+    steps:
+      # リポジトリのコードを取得する
+      - uses: actions/checkout@v7          # uses: は、他の人が公開している部品（アクション）を使う。@v7 はそのバージョン
+        with:                              # with: は、その部品に渡す設定
+          persist-credentials: false       # コードの取得に使った GitHub のトークンを、あとのステップに残さない
+
+      # Node.js を用意する（バージョンは .nvmrc から読む）
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc        # .nvmrc に書いたバージョンを入れる
+
+      - name: Node.js のバージョンを表示する   # 実行結果の画面に表示されるステップの名前
+        run: node -v                          # run: は、シェルのコマンドをそのまま実行する
