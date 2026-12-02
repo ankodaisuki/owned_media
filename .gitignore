@@ -16,3 +16,24 @@ __pycache__/
 
 # OS
 .DS_Store
+
+# 証明書・秘密鍵
+*.pem
+*.key
+
+# ログ（秘密情報や個人情報が混ざることがある）
+*.log
+
+# TypeScript のビルド情報
+*.tsbuildinfo
+
+# デプロイ先の設定（Vercel を使う場合）
+.vercel/
+
+# Python のテスト・型チェックのキャッシュ
+.pytest_cache/
+.mypy_cache/
+
+# DB ファイル
+*.sqlite
+*.sqlite3

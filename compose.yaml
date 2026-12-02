@@ -7,7 +7,7 @@ services:
     build:
       context: ./backend
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000" # 自分の PC からだけアクセスできる（同じネットワークの他の端末からは見えない）
     environment:
       # ブラウザから API を呼ぶことを許可するオリジン（カンマ区切り）
       FRONTEND_ORIGINS: http://localhost:3000,http://localhost:3001
@@ -19,13 +19,13 @@ services:
     build:
       context: ./frontend
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     environment:
       # サーバー側（コンテナ内）から呼ぶので、サービス名 api を使います
       API_BASE_URL: http://api:8000
     volumes:
       - ./frontend:/app
-      - /app/node_modules # コンテナ内の node_modules を Mac 側で上書きしない
+      - /app/node_modules # コンテナ内の node_modules をホスト側で上書きしない
       - /app/.next
     depends_on:
       - api
@@ -34,7 +34,7 @@ services:
     build:
       context: ./admin
     ports:
-      - "3001:3000" # コンテナ内は 3000、Mac からは 3001 で見る
+      - "127.0.0.1:3001:3000" # コンテナ内は 3000、ホストからは 3001 で見る
     environment:
       API_BASE_URL: http://api:8000
     volumes:

@@ -15,7 +15,7 @@ DB とデプロイ先はまだ決まっていません。今は DB なしで動�
 - Git
 - Docker Desktop（`docker compose` コマンドが使える状態）
 
-Node.js と Python は Docker の中で動くので、Mac に直接インストールしなくても起動できます。
+Node.js と Python は Docker の中で動くので、PC に直接インストールしなくても起動できます。
 
 ## 起動方法
 
@@ -102,7 +102,7 @@ docker compose up --build -V
 
 1. `compose.yaml` が `api`・`web`・`admin` の 3 つのコンテナを起動します。
 2. `web` は、サーバー側で `API_BASE_URL=http://api:8000` の `/health` を呼び、結果を表示します。
-3. `api` は、Docker Compose の中で FastAPI コンテナを指す名前です。Mac のブラウザからは `localhost` でアクセスします。
+3. `api` は、Docker Compose の中で FastAPI コンテナを指す名前です。自分の PC のブラウザからは `localhost` でアクセスします。
 
 ## バージョン固定とパッケージ（セキュリティ方針）
 
