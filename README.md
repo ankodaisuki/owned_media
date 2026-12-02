@@ -78,6 +78,9 @@ docker compose up --build -V
 .
 ├── compose.yaml          # 3 つのコンテナをまとめて起動する設定
 ├── .env.example          # 環境変数の見本（.env 本体はコミットしない）
+├── .github/
+│   └── workflows/
+│       └── ci.yml        # CI（PR ごとの自動チェック）
 ├── .gitignore
 ├── .nvmrc                # Node.js のバージョン（22.23.5）
 ├── .python-version       # Python のバージョン（3.12.14）
