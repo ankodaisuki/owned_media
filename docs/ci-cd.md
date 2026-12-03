@@ -9,6 +9,7 @@ PR を作ったとき・PR に push したときと、main にマージされた
 | 対象 | 検査 | ツール | 手元での実行 | 導入した PR |
 |---|---|---|---|---|
 | frontend | lint（警告も 1 つで失敗） | ESLint（`eslint-config-next`） | `docker compose run --rm --no-deps web npm run lint` | [#5](https://github.com/ankodaisuki/owned_media/pull/5) |
+| frontend | 型チェック | TypeScript（`tsc --noEmit`） | `docker compose run --rm --no-deps web npm run typecheck` | [#6](https://github.com/ankodaisuki/owned_media/pull/6) |
 
 手元での実行は、コンテナの中で動かす（Node.js のバージョンを CI・Vercel と揃えるため）。`package.json` を変えたあとは、先に `docker compose build web` でイメージを作り直す。
 
@@ -74,7 +75,7 @@ if git diff --quiet "$VERCEL_GIT_PREVIOUS_SHA" HEAD -- .; then exit 0; else exit
 - `$VERCEL_GIT_PREVIOUS_SHA` は、そのブランチで最後にデプロイが成功したコミット
 - そこから Root Directory（`.`）の中に差分がなければ、ビルドを飛ばす（終了コード 0）
 - 差分があれば、ビルドする（終了コード 1）
-- 比べる相手がないとき（ブランチの最初のデプロイなど）は `git diff` がエラー（終了コード 128）になる。Vercel は 0 と 1 以外をデプロイの失敗として扱うので、`if` で 1 に置き換えて、ビルドするようにしている
+- 比べる相手がないとき（ブランチの最初のデプロイや、force push で消えたコミットと比べるときなど）は `git diff` がエラー（終了コード 128）になる。Vercel は 0 と 1 以外をデプロイの失敗として扱うので、`if` で 1 に置き換えて、ビルドするようにしている
 
 ### 誰が見られるか
 
