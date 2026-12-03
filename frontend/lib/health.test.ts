@@ -19,7 +19,7 @@ describe("getHealth", () => {
     vi.stubEnv("API_BASE_URL", "http://api.test");
     const fetchMock = mockFetch(async () => Response.json({ status: "ok" }));
 
-    await expect(getHealth()).resolves.toEqual({ status: "ng" });
+    await expect(getHealth()).resolves.toEqual({ status: "ok" });
     // API_BASE_URL の /health を呼んでいること
     expect(fetchMock).toHaveBeenCalledWith("http://api.test/health", { cache: "no-store" });
   });
