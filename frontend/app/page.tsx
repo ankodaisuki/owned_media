@@ -3,6 +3,8 @@ export const dynamic = "force-dynamic";
 
 type HealthResponse = { status: string };
 
+const foo: number = "1"; // 型エラーになるので、型を修正する必要がある
+
 async function getHealth(): Promise<HealthResponse | null> {
   const apiBaseUrl = process.env.API_BASE_URL ?? "http://localhost:8000";
   try {
