@@ -16,10 +16,11 @@ async function getHealth(): Promise<HealthResponse | null> {
 
 export default async function HomePage() {
   const health = await getHealth();
+  const n: number = "a";
 
   return (
     <main>
-      <h1>オウンドメディア（読者向け）</h1>
+      <h1>オウンドメディア（読者向け）{n}</h1>
       <h2>backend の状態</h2>
       {health ? (
         <pre>{JSON.stringify(health)}</pre>
