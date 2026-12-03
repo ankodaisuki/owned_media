@@ -16,7 +16,6 @@ async function getHealth(): Promise<HealthResponse | null> {
 
 export default async function HomePage() {
   const health = await getHealth();
-  const unused = 1;
 
   return (
     <main>
