@@ -10,6 +10,7 @@ PR を作ったとき・PR に push したときと、main にマージされた
 |---|---|---|---|---|
 | frontend | lint（警告も 1 つで失敗） | ESLint（`eslint-config-next`） | `docker compose run --rm --no-deps web npm run lint` | [#5](https://github.com/ankodaisuki/owned_media/pull/5) |
 | frontend | 型チェック | TypeScript（`tsc --noEmit`） | `docker compose run --rm --no-deps web npm run typecheck` | [#6](https://github.com/ankodaisuki/owned_media/pull/6) |
+| frontend | テスト | Vitest | `docker compose run --rm --no-deps web npm test` | [#7](https://github.com/ankodaisuki/owned_media/pull/7) |
 
 手元での実行は、コンテナの中で動かす（Node.js のバージョンを CI・Vercel と揃えるため）。`package.json` を変えたあとは、先に `docker compose build web` でイメージを作り直す。
 
@@ -33,6 +34,14 @@ Vercel と GitHub の連携でデプロイしている。GitHub Actions では�
 | main にマージしたとき | ステージングにデプロイされる |
 
 Vercel の「Production」環境を、ステージングとして使っている。本番環境はまだない。
+
+Vercel は CI の結果を待たずにデプロイする。Vercel のビルド（`next build`）は型チェックをするが、lint とテストはしない。そのため、lint やテストで CI が落ちた PR でも、プレビューにはデプロイされる。
+
+| 問題の種類 | CI | Vercel のビルド |
+|---|---|---|
+| lint の違反 | 落ちる | 通る |
+| 型エラー | 落ちる | 落ちる |
+| テストの失敗 | 落ちる | 通る |
 
 ### Vercel のプロジェクト
 
