@@ -22,4 +22,59 @@ PR を作ったとき・PR に push したときと、main にマージされた
 
 ## CD（ステージングへのデプロイ）
 
-（準備中）
+Vercel と GitHub の連携でデプロイしている。GitHub Actions ではデプロイしない（理由は [ADR 001](decisions/001-deploy-target-and-db.md)）。
+
+| いつ | 何が起きるか |
+|---|---|
+| PR を作ったとき・PR に push したとき | プレビュー環境にデプロイされ、PR のチェック欄に Vercel の結果が出る |
+| main にマージしたとき | ステージングにデプロイされる |
+
+Vercel の「Production」環境を、ステージングとして使っている。本番環境はまだない。
+
+### Vercel のプロジェクト
+
+1 つのリポジトリから、3 つの Vercel プロジェクトにデプロイしている。各プロジェクトは Root Directory で、自分のフォルダだけを見る。
+
+| アプリ | Vercel のプロジェクト | Root Directory | ステージングの URL |
+|---|---|---|---|
+| 読者向けサイト | `owned-media-web` | `frontend/` | <https://owned-media-web.vercel.app> |
+| 管理画面 | `owned-media-admin` | `admin/` | <https://owned-media-admin.vercel.app> |
+| API | `owned-media-api` | `backend/` | <https://owned-media-api.vercel.app/health> |
+
+### 環境変数
+
+値は Vercel の画面で設定している。リポジトリには書かない。
+
+| 変数名 | 設定しているプロジェクト | 用途 |
+|---|---|---|
+| `API_BASE_URL` | `owned-media-web`、`owned-media-admin` | API の URL。サーバー側から API を呼ぶときに使う |
+| `FRONTEND_ORIGINS` | `owned-media-api` | API を呼んでよいサイトの URL（CORS） |
+
+どちらも Production と Preview の両方に設定している。
+
+### ランタイムのバージョン
+
+Root Directory の外にあるファイルは、Vercel からは見えない。そのため、リポジトリのルートの `.nvmrc` と `.python-version` は、Vercel では使われない。
+
+| ランタイム | どこで指定しているか | 備考 |
+|---|---|---|
+| Node.js | 各プロジェクトの設定（Node.js Version：`22.x`） | 画面ではメジャーバージョンまでしか選べない |
+| Python | `backend/.python-version`（`3.12`） | ビルドログに `Using Python 3.12 from backend/.python-version` と出る |
+
+### 変更のないアプリのビルドを飛ばす
+
+何も設定しないと、どのフォルダを変えても 3 つのプロジェクトすべてがビルドされる。そこで 3 つのプロジェクトの Ignored Build Step に、次のコマンドを設定している。
+
+```bash
+git diff --quiet "$VERCEL_GIT_PREVIOUS_SHA" HEAD -- .
+```
+
+- 前回デプロイに成功したコミットから、Root Directory（`.`）の中に差分がなければ、ビルドを飛ばす
+- コマンドが失敗したとき（ブランチの最初のデプロイなど）は、ビルドする
+
+### 誰が見られるか
+
+| 環境 | 見られる人 |
+|---|---|
+| ステージング（上の表の URL） | 誰でも |
+| プレビュー（PR ごとの URL） | Vercel のチームのメンバーだけ（Vercel の Deployment Protection） |

@@ -99,6 +99,7 @@ docker compose up --build -V
 ├── admin/                # 管理画面（Next.js）。構成は frontend と同じ
 │   └── app/page.tsx      # 「管理画面（準備中）」だけ
 └── backend/              # バックエンド API（FastAPI）
+    ├── .python-version   # Vercel が読む Python のバージョン
     ├── Dockerfile
     ├── requirements.txt  # バージョンを == で固定
     └── main.py           # GET /health だけ（記事 API はまだ作らない）
@@ -115,7 +116,7 @@ docker compose up --build -V
 | 種類 | 固定しているバージョン | 書いている場所 |
 |---|---|---|
 | Node.js | 22.23.5 | `.nvmrc`、`frontend/Dockerfile`、`admin/Dockerfile` |
-| Python | 3.12.14 | `.python-version`、`backend/Dockerfile` |
+| Python | 3.12.14 | `.python-version`、`backend/Dockerfile`、`backend/.python-version`（Vercel 用。`3.12` までしか書いていない） |
 | Next.js / React | 16.4.6 / 19.3.1 | `package.json` と `package-lock.json` |
 | TypeScript | 5.9.3 | `package.json` と `package-lock.json` |
 | FastAPI / Uvicorn | 0.165.0 / 0.54.0 | `backend/requirements.txt` |
