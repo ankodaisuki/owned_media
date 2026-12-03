@@ -13,10 +13,15 @@ permissions:
 
 # ジョブ（まとめて実行する作業のかたまり）の一覧。ジョブが複数あると並列で動く
 jobs:
-  setup:                           # ジョブの ID（ファイルの中で使う名前）
-    name: setup (Node.js)          # 画面に表示される名前
+  frontend:                        # ジョブの ID（ファイルの中で使う名前）
+    name: frontend                 # 画面に表示される名前
     runs-on: ubuntu-latest         # GitHub が用意する Linux の仮想マシンで動かす（実行のたびに新品が用意される）
     timeout-minutes: 10            # 10 分を超えたら止める（無限ループなどで止まらないときの保険）
+
+    # run: のコマンドを、どのフォルダで実行するか（何も書かないとリポジトリのルート）
+    defaults:
+      run:
+        working-directory: frontend
 
     # ステップ（ジョブの中で上から順に実行する手順）の一覧
     steps:
@@ -28,7 +33,12 @@ jobs:
       # Node.js を用意する（バージョンは .nvmrc から読む）
       - uses: actions/setup-node@v7
         with:
-          node-version-file: .nvmrc        # .nvmrc に書いたバージョンを入れる
+          node-version-file: .nvmrc                       # .nvmrc に書いたバージョンを入れる（uses: には working-directory が効かないので、ルートからのパス）
+          cache: npm                                      # ダウンロードしたパッケージを次の実行のために保存しておく
+          cache-dependency-path: frontend/package-lock.json  # このファイルが変わったら、保存したものを使わない
 
-      - name: Node.js のバージョンを表示する   # 実行結果の画面に表示されるステップの名前
-        run: node -v                          # run: は、シェルのコマンドをそのまま実行する
+      - name: 依存パッケージをインストールする
+        run: npm ci
+
+      - name: lint を実行する
+        run: npm run lint
