@@ -93,6 +93,7 @@ docker compose up --build -V
 │   ├── package-lock.json # 依存パッケージのバージョンを固定
 │   ├── tsconfig.json
 │   ├── next.config.ts
+│   ├── eslint.config.mjs # ESLint（lint）の設定
 │   └── app/
 │       ├── layout.tsx
 │       └── page.tsx      # backend の /health を呼んで結果を表示
