@@ -11,8 +11,11 @@ PR を作ったとき・PR に push したときと、main にマージされた
 | frontend | lint（警告も 1 つで失敗） | ESLint（`eslint-config-next`） | `docker compose run --rm --no-deps web npm run lint` | [#5](https://github.com/ankodaisuki/owned_media/pull/5) |
 | frontend | 型チェック | TypeScript（`tsc --noEmit`） | `docker compose run --rm --no-deps web npm run typecheck` | [#6](https://github.com/ankodaisuki/owned_media/pull/6) |
 | frontend | テスト | Vitest | `docker compose run --rm --no-deps web npm test` | [#7](https://github.com/ankodaisuki/owned_media/pull/7) |
+| frontend | 依存パッケージの脆弱性（`high` 以上で失敗） | `npm audit` | `docker compose run --rm --no-deps web npm audit --audit-level=high` | [#8](https://github.com/ankodaisuki/owned_media/pull/8) |
 
 手元での実行は、コンテナの中で動かす（Node.js のバージョンを CI・Vercel と揃えるため）。`package.json` を変えたあとは、先に `docker compose build web` でイメージを作り直す。
+
+CI では、lint・型チェック・テストを `frontend` ジョブで、脆弱性チェックを `frontend (audit)` ジョブで、並列に動かしている。脆弱性チェックは外部の脆弱性データベースと照らし合わせるので、コードを変えていなくても、新しい脆弱性が公開された日から落ちることがある。ジョブを分けておくと、PR のチェック欄の名前だけで、コードの問題かパッケージの問題かがわかる。
 
 ### 導入するときの確かめ方
 
