@@ -48,3 +48,27 @@ jobs:
 
       - name: テストを実行する
         run: npm test
+
+  # 依存パッケージの脆弱性チェック。上の frontend ジョブとは別のジョブにして、並列で動かす
+  # （脆弱性のデータベースは外部にあり、コードを変えなくても新しい脆弱性で赤くなることがあるため、結果を分けておく）
+  frontend-audit:
+    name: frontend (audit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # npm audit は package-lock.json を読むだけなので、npm ci（パッケージのインストール）は要らない
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: 脆弱性の確認
+        run: npm audit --audit-level=high
