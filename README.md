@@ -94,9 +94,11 @@ docker compose up --build -V
 │   ├── tsconfig.json
 │   ├── next.config.ts
 │   ├── eslint.config.mjs # ESLint（lint）の設定
-│   └── app/
-│       ├── layout.tsx
-│       └── page.tsx      # backend の /health を呼んで結果を表示
+│   ├── app/
+│   │   ├── layout.tsx
+│   │   └── page.tsx      # backend の状態を表示
+│   └── lib/
+│       └── health.ts     # backend の /health を呼ぶ
 ├── admin/                # 管理画面（Next.js）。構成は frontend と同じ
 │   └── app/page.tsx      # 「管理画面（準備中）」だけ
 └── backend/              # バックエンド API（FastAPI）

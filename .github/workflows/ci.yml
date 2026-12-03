@@ -45,3 +45,6 @@ jobs:
 
       - name: 型チェックを実行する
         run: npm run typecheck
+
+      - name: テストを実行する
+        run: npm test
