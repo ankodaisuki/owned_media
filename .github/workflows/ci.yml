@@ -42,3 +42,6 @@ jobs:
 
       - name: lint を実行する
         run: npm run lint
+
+      - name: 型チェックを実行する
+        run: npm run typecheck
