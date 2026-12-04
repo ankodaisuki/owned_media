@@ -84,7 +84,7 @@ jobs:
       - name: 脆弱性の確認をする
         run: npm audit --audit-level=high
 
-  # API（FastAPI）の lint
+  # API（FastAPI）の lint・型チェック
   backend:
     name: backend
     runs-on: ubuntu-latest
@@ -111,3 +111,6 @@ jobs:
 
       - name: lint を実行する
         run: ruff check --output-format=github .
+
+      - name: 型チェックを実行する
+        run: mypy .
