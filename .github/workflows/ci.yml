@@ -13,15 +13,21 @@ permissions:
 
 # ジョブ（まとめて実行する作業のかたまり）の一覧。ジョブが複数あると並列で動く
 jobs:
-  frontend:                        # ジョブの ID（ファイルの中で使う名前）
-    name: frontend                 # 画面に表示される名前
+  # Next.js のアプリ（frontend と admin）の lint・型チェック・テスト
+  nextjs:                          # ジョブの ID（ファイルの中で使う名前）
+    name: ${{ matrix.app }}        # 画面に表示される名前。matrix の値がそのまま入る（frontend、admin）
     runs-on: ubuntu-latest         # GitHub が用意する Linux の仮想マシンで動かす（実行のたびに新品が用意される）
     timeout-minutes: 10            # 10 分を超えたら止める（無限ループなどで止まらないときの保険）
+
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [frontend, admin]
 
     # run: のコマンドを、どのフォルダで実行するか（何も書かないとリポジトリのルート）
     defaults:
       run:
-        working-directory: frontend
+        working-directory: ${{ matrix.app }}
 
     # ステップ（ジョブの中で上から順に実行する手順）の一覧
     steps:
@@ -33,9 +39,9 @@ jobs:
       # Node.js を用意する（バージョンは .nvmrc から読む）
       - uses: actions/setup-node@v7
         with:
-          node-version-file: .nvmrc                       # .nvmrc に書いたバージョンを入れる（uses: には working-directory が効かないので、ルートからのパス）
-          cache: npm                                      # ダウンロードしたパッケージを次の実行のために保存しておく
-          cache-dependency-path: frontend/package-lock.json  # このファイルが変わったら、保存したものを使わない
+          node-version-file: .nvmrc                                  # .nvmrc に書いたバージョンを入れる（uses: には working-directory が効かないので、ルートからのパス）
+          cache: npm                                                 # ダウンロードしたパッケージを次の実行のために保存しておく
+          cache-dependency-path: ${{ matrix.app }}/package-lock.json  # このファイルが変わったら、保存したものを使わない
 
       - name: 依存パッケージをインストールする
         run: npm ci
@@ -49,16 +55,21 @@ jobs:
       - name: テストを実行する
         run: npm test
 
-  # 依存パッケージの脆弱性チェック。上の frontend ジョブとは別のジョブにして、並列で動かす
+  # 依存パッケージの脆弱性チェック。上のジョブとは別のジョブにして、並列で動かす
   # （脆弱性のデータベースは外部にあり、コードを変えなくても新しい脆弱性で赤くなることがあるため、結果を分けておく）
-  frontend-audit:
-    name: frontend (audit)
+  nextjs-audit:
+    name: ${{ matrix.app }} (audit)
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [frontend, admin]
+
     defaults:
       run:
-        working-directory: frontend
+        working-directory: ${{ matrix.app }}
 
     steps:
       - uses: actions/checkout@v7
@@ -70,5 +81,5 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      - name: 脆弱性の確認
+      - name: 脆弱性の確認をする
         run: npm audit --audit-level=high
