@@ -117,3 +117,32 @@ jobs:
 
       - name: テストを実行する
         run: pytest
+
+  # backend の依存パッケージの脆弱性チェック。上の backend ジョブとは別のジョブにして、並列で動かす（frontend・admin と同じ理由）
+  backend-audit:
+    name: backend (audit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+
+      - name: 依存パッケージをインストールする
+        run: pip install -r requirements-dev.txt
+
+      # requirements-dev.txt（-r で requirements.txt も読む）に書いたパッケージを調べる
+      # pip-audit は一時的な環境で依存関係を解決するので、アプリのパッケージを入れておく必要はない
+      - name: 脆弱性の確認をする
+        run: pip-audit -r requirements-dev.txt
