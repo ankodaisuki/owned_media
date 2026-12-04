@@ -15,6 +15,7 @@ PR を作ったとき・PR に push したときと、main にマージされた
 | admin | lint・型チェック・テスト・脆弱性（frontend と同じ） | frontend と同じ | `docker compose run --rm --no-deps admin sh -c "npm run lint && npm run typecheck && npm test && npm audit --audit-level=high"` | [#10](https://github.com/ankodaisuki/owned_media/pull/10) |
 | backend | lint | ruff（ルールは `backend/ruff.toml`） | `docker compose run --rm --no-deps api ruff check .` | [#11](https://github.com/ankodaisuki/owned_media/pull/11) |
 | backend | 型チェック（`strict`） | mypy（設定は `backend/mypy.ini`） | `docker compose run --rm --no-deps api mypy .` | [#12](https://github.com/ankodaisuki/owned_media/pull/12) |
+| backend | テスト | pytest（設定は `backend/pytest.ini`、テストは `backend/tests/`） | `docker compose run --rm --no-deps api pytest` | [#13](https://github.com/ankodaisuki/owned_media/pull/13) |
 
 手元での実行は、コンテナの中で動かす（Node.js と Python のバージョンを CI と揃えるため）。`package.json` や `requirements*.txt` を変えたあとは、先に `docker compose build <サービス名>`（`web`・`admin`・`api`）でイメージを作り直す。
 
@@ -30,7 +31,7 @@ frontend と admin は検査の手順が同じで、違うのはフォルダだ�
 |---|---|
 | `frontend`・`admin` | lint・型チェック・テスト |
 | `frontend (audit)`・`admin (audit)` | 依存パッケージの脆弱性チェック |
-| `backend` | lint・型チェック（Python のバージョンはルートの `.python-version` から読む） |
+| `backend` | lint・型チェック・テスト（Python のバージョンはルートの `.python-version` から読む） |
 
 - すべてのジョブは、それぞれ別の仮想マシンで並列に動く
 - `fail-fast: false` にしているので、どれかが落ちても、ほかのジョブは止まらずに最後まで動く。どのアプリが落ちたのかが、チェック欄だけでわかる
@@ -77,7 +78,7 @@ Vercel は CI の結果を待たずにデプロイする（Rulesets が止める
 | 型エラー | 落ちる | 落ちる |
 | テストの失敗 | 落ちる | 通る |
 
-この表は frontend と admin（Next.js）のもの。backend（Python）は、Vercel のビルドが lint も型も見ないので、型エラーがあってもデプロイされる。backend の lint と型チェックは CI だけが守っている。
+この表は frontend と admin（Next.js）のもの。backend（Python）は、Vercel のビルドが lint も型も見ないので、型エラーがあってもデプロイされる。backend の lint・型チェック・テストは CI だけが守っている。
 
 ### Vercel のプロジェクト
 

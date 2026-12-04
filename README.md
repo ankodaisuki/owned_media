@@ -108,6 +108,8 @@ docker compose up --build -V
     ├── requirements-dev.txt # 開発と CI だけで使うパッケージ（ruff など）
     ├── ruff.toml         # ruff（lint）の設定
     ├── mypy.ini          # mypy（型チェック）の設定
+    ├── pytest.ini        # pytest（テスト）の設定
+    ├── tests/            # API のテスト
     └── main.py           # GET /health だけ（記事 API はまだ作らない）
 ```
 
@@ -126,7 +128,7 @@ docker compose up --build -V
 | Next.js / React | 16.4.6 / 19.3.1 | `package.json` と `package-lock.json` |
 | TypeScript | 5.9.3 | `package.json` と `package-lock.json` |
 | FastAPI / Uvicorn | 0.165.0 / 0.54.0 | `backend/requirements.txt` |
-| ruff / mypy | 0.17.6 / 2.4.1 | `backend/requirements-dev.txt` |
+| ruff / mypy / pytest | 0.17.6 / 2.4.1 / 9.2.0 | `backend/requirements-dev.txt` |
 
 入れているパッケージは最低限です。
 
