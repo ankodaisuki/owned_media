@@ -1,3 +1,4 @@
 # 開発と CI だけで使うパッケージ（Vercel には入れない。Vercel は requirements.txt だけを読む）
 -r requirements.txt
 ruff==0.17.6
+mypy==2.4.1
