@@ -1,8 +1,9 @@
 FROM python:3.12.14-slim
 
 WORKDIR /app
-COPY requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt
+# 手元のコンテナには、開発用のパッケージ（ruff など）も入れる。requirements-dev.txt が requirements.txt も読み込む
+COPY requirements.txt requirements-dev.txt ./
+RUN pip install --no-cache-dir -r requirements-dev.txt
 COPY . ./
 
 EXPOSE 8000
