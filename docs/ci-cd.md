@@ -16,6 +16,7 @@ PR を作ったとき・PR に push したときと、main にマージされた
 | backend | lint | ruff（ルールは `backend/ruff.toml`） | `docker compose run --rm --no-deps api ruff check .` | [#11](https://github.com/ankodaisuki/owned_media/pull/11) |
 | backend | 型チェック（`strict`） | mypy（設定は `backend/mypy.ini`） | `docker compose run --rm --no-deps api mypy .` | [#12](https://github.com/ankodaisuki/owned_media/pull/12) |
 | backend | テスト | pytest（設定は `backend/pytest.ini`、テストは `backend/tests/`） | `docker compose run --rm --no-deps api pytest` | [#13](https://github.com/ankodaisuki/owned_media/pull/13) |
+| backend | 依存パッケージの脆弱性（1 件でもあれば失敗） | pip-audit（`requirements-dev.txt` を調べる） | `docker compose run --rm --no-deps api pip-audit -r requirements-dev.txt` | [#14](https://github.com/ankodaisuki/owned_media/pull/14) |
 
 手元での実行は、コンテナの中で動かす（Node.js と Python のバージョンを CI と揃えるため）。`package.json` や `requirements*.txt` を変えたあとは、先に `docker compose build <サービス名>`（`web`・`admin`・`api`）でイメージを作り直す。
 
@@ -30,12 +31,13 @@ frontend と admin は検査の手順が同じで、違うのはフォルダだ�
 | ジョブ（PR のチェック欄の名前） | 中身 |
 |---|---|
 | `frontend`・`admin` | lint・型チェック・テスト |
-| `frontend (audit)`・`admin (audit)` | 依存パッケージの脆弱性チェック |
+| `frontend (audit)`・`admin (audit)`・`backend (audit)` | 依存パッケージの脆弱性チェック |
 | `backend` | lint・型チェック・テスト（Python のバージョンはルートの `.python-version` から読む） |
 
 - すべてのジョブは、それぞれ別の仮想マシンで並列に動く
 - `fail-fast: false` にしているので、どれかが落ちても、ほかのジョブは止まらずに最後まで動く。どのアプリが落ちたのかが、チェック欄だけでわかる
 - 脆弱性チェックは外部の脆弱性データベースと照らし合わせるので、コードを変えていなくても、新しい脆弱性が公開された日から落ちることがある。ジョブを分けておくと、チェック欄の名前だけで、コードの問題かパッケージの問題かがわかる
+- 脆弱性チェックの基準は、frontend・admin と backend で違う。`npm audit` は `--audit-level=high` で `high` 以上だけを失敗にしている。pip-audit には深刻度で絞り込む機能がないので、backend は脆弱性が 1 件でもあれば失敗する
 
 ### main へのマージの条件（Rulesets）
 
