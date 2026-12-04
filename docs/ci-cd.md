@@ -13,21 +13,25 @@ PR を作ったとき・PR に push したときと、main にマージされた
 | frontend | テスト | Vitest | `docker compose run --rm --no-deps web npm test` | [#7](https://github.com/ankodaisuki/owned_media/pull/7) |
 | frontend | 依存パッケージの脆弱性（`high` 以上で失敗） | `npm audit` | `docker compose run --rm --no-deps web npm audit --audit-level=high` | [#8](https://github.com/ankodaisuki/owned_media/pull/8) |
 | admin | lint・型チェック・テスト・脆弱性（frontend と同じ） | frontend と同じ | `docker compose run --rm --no-deps admin sh -c "npm run lint && npm run typecheck && npm test && npm audit --audit-level=high"` | [#10](https://github.com/ankodaisuki/owned_media/pull/10) |
+| backend | lint | ruff（ルールは `backend/ruff.toml`） | `docker compose run --rm --no-deps api ruff check .` | [#11](https://github.com/ankodaisuki/owned_media/pull/11) |
 
-手元での実行は、コンテナの中で動かす（Node.js のバージョンを CI・Vercel と揃えるため）。`package.json` を変えたあとは、先に `docker compose build web`（admin なら `docker compose build admin`）でイメージを作り直す。
+手元での実行は、コンテナの中で動かす（Node.js と Python のバージョンを CI と揃えるため）。`package.json` や `requirements*.txt` を変えたあとは、先に `docker compose build <サービス名>`（`web`・`admin`・`api`）でイメージを作り直す。
+
+backend の開発用のパッケージ（ruff など）は `backend/requirements-dev.txt` に書いている。Vercel は `requirements.txt` だけを読むので、ステージングには入らない。手元のコンテナと CI は `requirements-dev.txt` から入れる。
 
 admin にはまだテストがないので、`vitest run --passWithNoTests` にして、テストが 0 個でも失敗しないようにしている。
 
 ### ジョブの構成
 
-frontend と admin は検査の手順が同じで、違うのはフォルダだけなので、`matrix` で 1 つのジョブ定義から 2 つずつジョブを作っている。
+frontend と admin は検査の手順が同じで、違うのはフォルダだけなので、`matrix` で 1 つのジョブ定義から 2 つずつジョブを作っている。backend は Python で手順が違うので、別のジョブにしている。
 
 | ジョブ（PR のチェック欄の名前） | 中身 |
 |---|---|
 | `frontend`・`admin` | lint・型チェック・テスト |
 | `frontend (audit)`・`admin (audit)` | 依存パッケージの脆弱性チェック |
+| `backend` | lint（Python のバージョンはルートの `.python-version` から読む） |
 
-- 4 つのジョブは、それぞれ別の仮想マシンで並列に動く
+- すべてのジョブは、それぞれ別の仮想マシンで並列に動く
 - `fail-fast: false` にしているので、どれかが落ちても、ほかのジョブは止まらずに最後まで動く。どのアプリが落ちたのかが、チェック欄だけでわかる
 - 脆弱性チェックは外部の脆弱性データベースと照らし合わせるので、コードを変えていなくても、新しい脆弱性が公開された日から落ちることがある。ジョブを分けておくと、チェック欄の名前だけで、コードの問題かパッケージの問題かがわかる
 
@@ -37,7 +41,7 @@ GitHub の Rulesets で、main ブランチに次のルールをかけている�
 
 | ルール | 内容 |
 |---|---|
-| 必須のチェック | 上の 4 つのジョブ（GitHub Actions のもの）がすべて通らないと、PR をマージできない |
+| 必須のチェック | 上のすべてのジョブ（GitHub Actions のもの）が通らないと、PR をマージできない |
 | 削除の禁止 | main ブランチを消せない |
 | force push の禁止 | main の履歴を書き換えられない |
 
