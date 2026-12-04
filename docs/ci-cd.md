@@ -12,10 +12,36 @@ PR を作ったとき・PR に push したときと、main にマージされた
 | frontend | 型チェック | TypeScript（`tsc --noEmit`） | `docker compose run --rm --no-deps web npm run typecheck` | [#6](https://github.com/ankodaisuki/owned_media/pull/6) |
 | frontend | テスト | Vitest | `docker compose run --rm --no-deps web npm test` | [#7](https://github.com/ankodaisuki/owned_media/pull/7) |
 | frontend | 依存パッケージの脆弱性（`high` 以上で失敗） | `npm audit` | `docker compose run --rm --no-deps web npm audit --audit-level=high` | [#8](https://github.com/ankodaisuki/owned_media/pull/8) |
+| admin | lint・型チェック・テスト・脆弱性（frontend と同じ） | frontend と同じ | `docker compose run --rm --no-deps admin sh -c "npm run lint && npm run typecheck && npm test && npm audit --audit-level=high"` | [#10](https://github.com/ankodaisuki/owned_media/pull/10) |
 
-手元での実行は、コンテナの中で動かす（Node.js のバージョンを CI・Vercel と揃えるため）。`package.json` を変えたあとは、先に `docker compose build web` でイメージを作り直す。
+手元での実行は、コンテナの中で動かす（Node.js のバージョンを CI・Vercel と揃えるため）。`package.json` を変えたあとは、先に `docker compose build web`（admin なら `docker compose build admin`）でイメージを作り直す。
 
-CI では、lint・型チェック・テストを `frontend` ジョブで、脆弱性チェックを `frontend (audit)` ジョブで、並列に動かしている。脆弱性チェックは外部の脆弱性データベースと照らし合わせるので、コードを変えていなくても、新しい脆弱性が公開された日から落ちることがある。ジョブを分けておくと、PR のチェック欄の名前だけで、コードの問題かパッケージの問題かがわかる。
+admin にはまだテストがないので、`vitest run --passWithNoTests` にして、テストが 0 個でも失敗しないようにしている。
+
+### ジョブの構成
+
+frontend と admin は検査の手順が同じで、違うのはフォルダだけなので、`matrix` で 1 つのジョブ定義から 2 つずつジョブを作っている。
+
+| ジョブ（PR のチェック欄の名前） | 中身 |
+|---|---|
+| `frontend`・`admin` | lint・型チェック・テスト |
+| `frontend (audit)`・`admin (audit)` | 依存パッケージの脆弱性チェック |
+
+- 4 つのジョブは、それぞれ別の仮想マシンで並列に動く
+- `fail-fast: false` にしているので、どれかが落ちても、ほかのジョブは止まらずに最後まで動く。どのアプリが落ちたのかが、チェック欄だけでわかる
+- 脆弱性チェックは外部の脆弱性データベースと照らし合わせるので、コードを変えていなくても、新しい脆弱性が公開された日から落ちることがある。ジョブを分けておくと、チェック欄の名前だけで、コードの問題かパッケージの問題かがわかる
+
+### main へのマージの条件（Rulesets）
+
+GitHub の Rulesets で、main ブランチに次のルールをかけている。管理者も例外にしていない。
+
+| ルール | 内容 |
+|---|---|
+| 必須のチェック | 上の 4 つのジョブ（GitHub Actions のもの）がすべて通らないと、PR をマージできない |
+| 削除の禁止 | main ブランチを消せない |
+| force push の禁止 | main の履歴を書き換えられない |
+
+必須のチェックは、ジョブの**名前**で指定している。ジョブの名前を変えると、Rulesets が待っている名前のチェックが来なくなり、すべての PR がマージできなくなる。そのため、`matrix` に書き換えたときも、`name:` で名前を `frontend`・`frontend (audit)` のまま残した。ジョブの名前を変えるときは、Rulesets の設定も一緒に変える。
 
 ### 導入するときの確かめ方
 
@@ -38,7 +64,7 @@ Vercel と GitHub の連携でデプロイしている。GitHub Actions では�
 
 Vercel の「Production」環境を、ステージングとして使っている。本番環境はまだない。
 
-Vercel は CI の結果を待たずにデプロイする。Vercel のビルド（`next build`）は型チェックをするが、lint とテストはしない。そのため、lint やテストで CI が落ちた PR でも、プレビューにはデプロイされる。
+Vercel は CI の結果を待たずにデプロイする（Rulesets が止めるのは main へのマージで、プレビューへのデプロイは止めない）。Vercel のビルド（`next build`）は型チェックをするが、lint とテストはしない。そのため、lint やテストで CI が落ちた PR でも、プレビューにはデプロイされる。
 
 | 問題の種類 | CI | Vercel のビルド |
 |---|---|---|
