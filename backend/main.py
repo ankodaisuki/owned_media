@@ -18,4 +18,4 @@ app.add_middleware(
 @app.get("/health")
 def health() -> dict[str, str]:
     """動作確認用のヘルスチェック（記事 API はまだ作らない）"""
-    return {"status": "ok"}
+    return {"status": 1}
