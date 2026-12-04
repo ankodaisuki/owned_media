@@ -83,3 +83,31 @@ jobs:
 
       - name: 脆弱性の確認をする
         run: npm audit --audit-level=high
+
+  # API（FastAPI）の lint
+  backend:
+    name: backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Python を用意する（バージョンはルートの .python-version から読む）
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version                   # ルートの .python-version（3.12.14）。backend/.python-version は Vercel 用
+          cache: pip                                             # ダウンロードしたパッケージを次の実行のために保存しておく
+          cache-dependency-path: backend/requirements*.txt       # このファイルが変わったら、保存したものを使わない
+
+      - name: 依存パッケージをインストールする
+        run: pip install -r requirements-dev.txt
+
+      - name: lint を実行する
+        run: ruff check --output-format=github .
