@@ -84,7 +84,7 @@ jobs:
       - name: 脆弱性の確認をする
         run: npm audit --audit-level=high
 
-  # API（FastAPI）の lint・型チェック
+  # API（FastAPI）の lint・型チェック・テスト
   backend:
     name: backend
     runs-on: ubuntu-latest
@@ -114,3 +114,6 @@ jobs:
 
       - name: 型チェックを実行する
         run: mypy .
+
+      - name: テストを実行する
+        run: pytest
