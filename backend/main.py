@@ -1,7 +1,9 @@
 import os
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+
+from articles import ArticleDetail, ArticleSummary, get_article, list_articles
 
 app = FastAPI(title="Owned Media API")
 
@@ -17,5 +19,20 @@ app.add_middleware(
 
 @app.get("/health")
 def health() -> dict[str, str]:
-    """動作確認用のヘルスチェック（記事 API はまだ作らない）"""
+    """動作確認用のヘルスチェック"""
     return {"status": "ok"}
+
+
+@app.get("/articles")
+def read_articles() -> list[ArticleSummary]:
+    """記事の一覧（新しい順）。本文は含めない"""
+    return list_articles()
+
+
+@app.get("/articles/{slug}")
+def read_article(slug: str) -> ArticleDetail:
+    """記事の詳細。slug が見つからなければ 404 を返す"""
+    article = get_article(slug)
+    if article is None:
+        raise HTTPException(status_code=404, detail="記事が見つかりません")
+    return article
