@@ -51,6 +51,7 @@ docker compose ps
 | <http://localhost:3000> | 「オウンドメディア（読者向け）」と `{"status":"ok"}` |
 | <http://localhost:3001> | 「管理画面（準備中）」 |
 | <http://localhost:8000/health> | `{"status":"ok"}` |
+| <http://localhost:8000/articles> | 記事 3 件の一覧（JSON） |
 | <http://localhost:8000/docs> | FastAPI の API ドキュメント（Swagger UI） |
 
 <http://localhost:3000> に「backend（FastAPI）に接続できませんでした。」と出る場合は、`api` が起動しているかを `docker compose ps` とログで確認してください。
@@ -110,7 +111,8 @@ docker compose up --build -V
     ├── mypy.ini          # mypy（型チェック）の設定
     ├── pytest.ini        # pytest（テスト）の設定
     ├── tests/            # API のテスト
-    └── main.py           # GET /health だけ（記事 API はまだ作らない）
+    ├── articles.py       # 記事のデータ（いまは固定データ 3 件）と、取り出す関数
+    └── main.py           # API の入り口（/health・/articles・/articles/{slug}）
 ```
 
 ## 接続の流れ
