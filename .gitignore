@@ -42,4 +42,4 @@ __pycache__/
 *.sqlite3
 
 # 個人の作業メモ（リポジトリの読み手向けではない）
-tasks.md
+tasks*.md
