@@ -56,6 +56,8 @@ docker compose ps
 | <http://localhost:8000/articles> | 記事 3 件の一覧（JSON） |
 | <http://localhost:8000/docs> | FastAPI の API ドキュメント（Swagger UI） |
 
+ブラウザのタブには、ページのタイトル（例：「記事一覧 | オウンドメディア」）が出ます。OGP などのタグは、ページのソースの `<head>` で確認できます。
+
 <http://localhost:3000> に「backend（FastAPI）に接続できませんでした。」と出る場合は、`api` が起動しているかを `docker compose ps` とログで確認してください。
 
 ## 停止方法
@@ -98,15 +100,19 @@ docker compose up --build -V
 │   ├── next.config.ts
 │   ├── eslint.config.mjs # ESLint（lint）の設定
 │   ├── app/
-│   │   ├── layout.tsx
+│   │   ├── layout.tsx    # 全ページ共通の <head>（タイトルの形・説明文・検索エンジンに載せない指定）
 │   │   ├── page.tsx      # backend の状態を表示
 │   │   └── articles/
 │   │       ├── page.tsx  # 記事一覧（/articles）
 │   │       └── [slug]/
 │   │           └── page.tsx # 記事の詳細（/articles/<slug>）
+│   ├── public/
+│   │   └── og-image.png  # SNS に URL を貼ったときに出る画像（仮）
 │   └── lib/
 │       ├── health.ts     # backend の /health を呼ぶ
-│       └── articles.ts   # backend の /articles・/articles/{slug} を呼ぶ
+│       ├── articles.ts   # backend の /articles・/articles/{slug} を呼ぶ
+│       ├── site.ts       # サイト名・説明文・サイトの URL・OGP の共通部分
+│       └── metadata.ts   # 記事の詳細ページの <title>・説明文・OGP を作る
 ├── admin/                # 管理画面（Next.js）。構成は frontend と同じ
 │   └── app/page.tsx      # 「管理画面（準備中）」だけ
 └── backend/              # バックエンド API（FastAPI）
