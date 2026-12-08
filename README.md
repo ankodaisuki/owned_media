@@ -49,6 +49,8 @@ docker compose ps
 | URL | 表示されれば OK |
 |---|---|
 | <http://localhost:3000> | 「オウンドメディア（読者向け）」と `{"status":"ok"}` |
+| <http://localhost:3000/articles> | 「記事一覧」と、記事 3 件のタイトル（新しい順） |
+| <http://localhost:3000/articles/what-is-generative-ai> | 記事 1 件のタイトル・公開日・本文 |
 | <http://localhost:3001> | 「管理画面（準備中）」 |
 | <http://localhost:8000/health> | `{"status":"ok"}` |
 | <http://localhost:8000/articles> | 記事 3 件の一覧（JSON） |
@@ -97,9 +99,14 @@ docker compose up --build -V
 │   ├── eslint.config.mjs # ESLint（lint）の設定
 │   ├── app/
 │   │   ├── layout.tsx
-│   │   └── page.tsx      # backend の状態を表示
+│   │   ├── page.tsx      # backend の状態を表示
+│   │   └── articles/
+│   │       ├── page.tsx  # 記事一覧（/articles）
+│   │       └── [slug]/
+│   │           └── page.tsx # 記事の詳細（/articles/<slug>）
 │   └── lib/
-│       └── health.ts     # backend の /health を呼ぶ
+│       ├── health.ts     # backend の /health を呼ぶ
+│       └── articles.ts   # backend の /articles・/articles/{slug} を呼ぶ
 ├── admin/                # 管理画面（Next.js）。構成は frontend と同じ
 │   └── app/page.tsx      # 「管理画面（準備中）」だけ
 └── backend/              # バックエンド API（FastAPI）
@@ -118,7 +125,7 @@ docker compose up --build -V
 ## 接続の流れ
 
 1. `compose.yaml` が `api`・`web`・`admin` の 3 つのコンテナを起動します。
-2. `web` は、サーバー側で `API_BASE_URL=http://api:8000` の `/health` を呼び、結果を表示します。
+2. `web` は、サーバー側で `API_BASE_URL=http://api:8000` の API（`/health`・`/articles`・`/articles/{slug}`）を呼び、結果を表示します。
 3. `api` は、Docker Compose の中で FastAPI コンテナを指す名前です。自分の PC のブラウザからは `localhost` でアクセスします。
 
 ## バージョン固定とパッケージ（セキュリティ方針）
