@@ -103,6 +103,14 @@ Vercel は CI の結果を待たずにデプロイする（Rulesets が止める
 
 どちらも Production と Preview の両方に設定している。
 
+読者向けサイトの `og:url`（SNS に URL を貼ったときのページの URL）などに使う「サイトの URL」は、Vercel が自動で入れる環境変数（システム環境変数）から作っている（`frontend/lib/site.ts` の `siteUrl()`）。Vercel の画面で設定する必要はない。
+
+| 環境 | 使う変数 | サイトの URL |
+|---|---|---|
+| ステージング（`VERCEL_ENV` が `production`） | `VERCEL_PROJECT_PRODUCTION_URL` | <https://owned-media-web.vercel.app> |
+| プレビュー（`VERCEL_ENV` が `preview`） | `VERCEL_BRANCH_URL`（なければ `VERCEL_URL`） | ブランチごとのプレビューの URL |
+| 手元（docker compose） | なし | <http://localhost:3000> |
+
 ### ランタイムのバージョン
 
 Root Directory の外にあるファイルは、Vercel からは見えない。そのため、リポジトリのルートの `.nvmrc` と `.python-version` は、Vercel では使われない。
@@ -131,3 +139,5 @@ if git diff --quiet "$VERCEL_GIT_PREVIOUS_SHA" HEAD -- .; then exit 0; else exit
 |---|---|
 | ステージング（上の表の URL） | 誰でも |
 | プレビュー（PR ごとの URL） | Vercel のチームのメンバーだけ（Vercel の Deployment Protection） |
+
+ステージングは誰でも見られるので、読者向けサイトは全ページに `noindex, nofollow`（検索エンジンに載せない指定）を付けている（`frontend/app/layout.tsx` の `robots`）。本番として公開するときに外す。
