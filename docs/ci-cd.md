@@ -22,7 +22,7 @@ PR を作ったとき・PR に push したときと、main にマージされた
 
 backend のテストだけは、`--no-deps` を付けない。テストは DB を使うので、`db` のコンテナも一緒に起動する必要があるため。
 
-backend のテストは、本物の PostgreSQL（18）のテスト用の DB で動く。接続先は環境変数 `TEST_DATABASE_URL` から読む。
+backend のテストは、PostgreSQL 18（Neon と同じ種類・同じバージョンの DB）のテスト用の DB で動く。SQLite などのほかの DB で代わりにはしない。接続先は環境変数 `TEST_DATABASE_URL` から読む。
 
 | 場所 | テスト用の DB | 設定している場所 |
 |---|---|---|

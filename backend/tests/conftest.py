@@ -1,6 +1,6 @@
 """テストで共通に使う準備（pytest が、テストを動かす前に自動で読む）
 
-テストは、本物の PostgreSQL のテスト用の DB で動かす。接続先は環境変数 TEST_DATABASE_URL から読む
+テストは、PostgreSQL（Neon と同じ種類の DB）のテスト用の DB で動かす。接続先は環境変数 TEST_DATABASE_URL から読む
 （手元は compose.yaml、CI は ci.yml で設定）。開発用の DB（DATABASE_URL）は使わない。
 """
 
