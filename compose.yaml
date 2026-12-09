@@ -1,7 +1,8 @@
-# docker compose up --build で 3つのコンテナをまとめて起動します。
+# docker compose up --build で 4 つのコンテナをまとめて起動します。
 #   web   : 読者向けサイト（Next.js）  http://localhost:3000
 #   admin : 管理画面（Next.js）        http://localhost:3001
 #   api   : バックエンド（FastAPI）    http://localhost:8000
+#   db    : DB（PostgreSQL）          PC からはつなげない（api からだけ使う）
 services:
   api:
     build:
@@ -11,9 +12,38 @@ services:
     environment:
       # ブラウザから API を呼ぶことを許可するオリジン（カンマ区切り）
       FRONTEND_ORIGINS: http://localhost:3000,http://localhost:3001
+      # 開発用の DB（下の db）の接続先。パスワードはなし（db の POSTGRES_HOST_AUTH_METHOD を参照）
+      DATABASE_URL: postgresql://postgres@db:5432/owned_media
+      # テスト（pytest）が使う DB。開発用とは分ける（db/init/create-test-db.sql で作る）
+      TEST_DATABASE_URL: postgresql://postgres@db:5432/owned_media_test
     volumes:
       - ./backend:/app # コードを保存すると --reload で自動反映
     command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    # Neon で新しく作るプロジェクトの初期値（PostgreSQL 18）に合わせる。
+    # alpine 版にしないのは、文字の並び順（ORDER BY）の扱いが Neon と変わることがあるため
+    image: postgres:18
+    environment:
+      POSTGRES_DB: owned_media # 最初に作る DB の名前（開発用）
+      # パスワードなしでつなげるようにする（パスワードをファイルに書かないため）。
+      # ports を書いていないので、PC や外からはつなげない。同じ compose の中のコンテナ（api）からだけつなげる
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes:
+      # DB のデータを残す場所。コンテナを作り直しても消えない（消すときは docker compose down -v）。
+      # PostgreSQL 18 からは /var/lib/postgresql に置く（17 までの /var/lib/postgresql/data ではない）
+      - db-data:/var/lib/postgresql
+      # 初めて起動したときだけ流す SQL（テスト用の DB を作る）
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    # DB がつなげる状態になったかを確かめるコマンド。2 秒ごとに確かめる
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d owned_media"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
 
   web:
     build:
@@ -43,3 +73,7 @@ services:
       - /app/.next
     depends_on:
       - api
+
+# db のデータを残す場所（Docker が管理する。リポジトリのフォルダには作られない）
+volumes:
+  db-data:

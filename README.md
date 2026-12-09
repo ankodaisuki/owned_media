@@ -1,14 +1,15 @@
 # オウンドメディア
 
-読者向けサイト・管理画面・バックエンド API の 3 つを、Docker Compose で 1 コマンドで起動する開発環境です。
+読者向けサイト・管理画面・バックエンド API と DB を、Docker Compose で 1 コマンドで起動する開発環境です。
 
 | サービス名 | 役割 | 技術 | URL |
 |---|---|---|---|
 | `web` | 読者向けサイト（ログインなし） | Next.js + TypeScript | <http://localhost:3000> |
 | `admin` | 管理画面（今は空のページだけ） | Next.js + TypeScript | <http://localhost:3001> |
 | `api` | バックエンド API | FastAPI（Python） | <http://localhost:8000> |
+| `db` | DB | PostgreSQL 18 | なし（`api` からだけつなぐ） |
 
-DB とデプロイ先はまだ決まっていません。今は DB なしで動きます。
+記事のデータは DB（PostgreSQL）に入っています。手元では `db` のコンテナを使います。
 
 ## 必要なもの
 
@@ -42,9 +43,23 @@ docker compose up --build
 docker compose ps
 ```
 
-`SERVICE` 列に `web`・`admin`・`api` の 3 行があり、`STATUS` がすべて `Up` なら起動しています。
+`SERVICE` 列に `web`・`admin`・`api`・`db` の 4 行があり、`STATUS` がすべて `Up` なら起動しています（`db` は `Up (healthy)`）。
 
-### 3. ブラウザで確認
+### 3. DB にテーブルと記事を入れる（初回だけ）
+
+起動したまま、別のターミナルで実行します。
+
+```bash
+docker compose run --rm api alembic upgrade head
+docker compose run --rm api python seed.py
+```
+
+- 1 行目：テーブルを作ります（`backend/migrations/` のマイグレーションを、最後まで流します）
+- 2 行目：サンプルの記事を 3 件入れます（`backend/seed.py`）。何回流しても 3 件のままです
+
+DB のデータは、コンテナを止めても残ります。そのため、この手順は初回だけです。テーブルを変えるマイグレーションが増えたとき（`git pull` で取り込んだときなど）は、1 行目をもう一度流します。
+
+### 4. ブラウザで確認
 
 | URL | 表示されれば OK |
 |---|---|
@@ -60,12 +75,20 @@ docker compose ps
 
 <http://localhost:3000> に「backend（FastAPI）に接続できませんでした。」と出る場合は、`api` が起動しているかを `docker compose ps` とログで確認してください。
 
+<http://localhost:3000/articles> に「記事を読み込めませんでした。」と出る場合は、手順 3 を流したかを確認してください。
+
 ## 停止方法
 
 起動中のターミナルで `Ctrl+C` を押します。コンテナを削除するときは次を実行します。
 
 ```bash
 docker compose down
+```
+
+DB のデータも消すときは、`-v` を付けます。もう一度起動したら、手順 3 からやり直します。
+
+```bash
+docker compose down -v
 ```
 
 ## 開発中の注意
@@ -77,11 +100,29 @@ docker compose down
 docker compose up --build -V
 ```
 
+### DB のテーブルを変えるとき
+
+1. `backend/models.py` を直します。
+2. マイグレーションのファイルを作ります。Alembic が `models.py` と DB を比べて、違いを書き出します。
+
+   ```bash
+   docker compose run --rm api alembic revision --autogenerate -m "変更の内容（英語）"
+   ```
+
+3. `backend/migrations/versions/` にできたファイルを読んで、意図どおりかを確かめます。
+4. 手元の DB に流します。
+
+   ```bash
+   docker compose run --rm api alembic upgrade head
+   ```
+
+流れる SQL は、`alembic upgrade head --sql` で、DB を変えずに確かめられます。マイグレーションのファイルを作り忘れると、テスト（`backend/tests/test_migrations.py`）が失敗します。
+
 ## ディレクトリ構成
 
 ```text
 .
-├── compose.yaml          # 3 つのコンテナをまとめて起動する設定
+├── compose.yaml          # 4 つのコンテナをまとめて起動する設定
 ├── .env.example          # 環境変数の見本（.env 本体はコミットしない）
 ├── .github/
 │   └── workflows/
@@ -89,6 +130,9 @@ docker compose up --build -V
 ├── .gitignore
 ├── .nvmrc                # Node.js のバージョン
 ├── .python-version       # Python のバージョン
+├── db/
+│   └── init/
+│       └── create-test-db.sql # 手元の DB を初めて起動したときに、テスト用の DB を作る
 ├── docs/
 │   ├── ci-cd.md          # CI/CD で何を検査しているか
 │   └── decisions/        # 技術選定の記録（ADR）
@@ -119,20 +163,28 @@ docker compose up --build -V
     ├── .python-version   # Vercel が読む Python のバージョン
     ├── Dockerfile
     ├── requirements.txt  # バージョンを == で固定
-    ├── requirements-dev.txt # 開発と CI だけで使うパッケージ（ruff など）
+    ├── requirements-dev.txt # 開発と CI だけで使うパッケージ（ruff・Alembic など）
     ├── ruff.toml         # ruff（lint）の設定
     ├── mypy.ini          # mypy（型チェック）の設定
     ├── pytest.ini        # pytest（テスト）の設定
-    ├── tests/            # API のテスト
-    ├── articles.py       # 記事のデータ（いまは固定データ 3 件）と、取り出す関数
+    ├── alembic.ini       # Alembic（マイグレーション）の設定
+    ├── migrations/       # マイグレーション（テーブルの作り方・変え方の履歴）
+    │   ├── env.py        # Alembic が DB につなぐ方法
+    │   └── versions/     # マイグレーションのファイル（1 つの変更につき 1 ファイル）
+    ├── tests/            # API のテスト（テスト用の DB で動く。準備は conftest.py）
+    ├── db.py             # DB への接続（接続先は環境変数 DATABASE_URL）
+    ├── models.py         # DB のテーブルの形
+    ├── articles.py       # 記事を DB から取り出す関数と、API が返す形
+    ├── seed.py           # サンプルの記事 3 件を DB に入れるスクリプト
     └── main.py           # API の入り口（/health・/articles・/articles/{slug}）
 ```
 
 ## 接続の流れ
 
-1. `compose.yaml` が `api`・`web`・`admin` の 3 つのコンテナを起動します。
+1. `compose.yaml` が `db`・`api`・`web`・`admin` の 4 つのコンテナを起動します。
 2. `web` は、サーバー側で `API_BASE_URL=http://api:8000` の API（`/health`・`/articles`・`/articles/{slug}`）を呼び、結果を表示します。
 3. `api` は、Docker Compose の中で FastAPI コンテナを指す名前です。自分の PC のブラウザからは `localhost` でアクセスします。
+4. `api` は、`DATABASE_URL=postgresql://postgres@db:5432/owned_media` の DB から記事を読みます。`db` のポートは PC に開けていないので、`api` からだけつなげます。
 
 ## バージョン固定とパッケージ（セキュリティ方針）
 
@@ -143,7 +195,9 @@ docker compose up --build -V
 | Next.js / React | 16.4.6 / 19.3.1 | `package.json` と `package-lock.json` |
 | TypeScript | 5.9.3 | `package.json` と `package-lock.json` |
 | FastAPI / Uvicorn | 0.165.0 / 0.54.0 | `backend/requirements.txt` |
-| ruff / mypy / pytest / pip-audit | 0.17.6 / 2.4.1 / 9.2.0 / 2.10.1 | `backend/requirements-dev.txt` |
+| SQLAlchemy / psycopg | 2.1.10 / 3.3.10 | `backend/requirements.txt` |
+| ruff / mypy / pytest / pip-audit / Alembic | 0.17.6 / 2.4.1 / 9.2.0 / 2.10.1 / 1.20.1 | `backend/requirements-dev.txt` |
+| PostgreSQL | 18 | `compose.yaml`、`.github/workflows/ci.yml` |
 
 入れているパッケージは最低限です。
 
@@ -151,8 +205,12 @@ docker compose up --build -V
 - `typescript`・`@types/*`：TypeScript の型チェック用
 - `fastapi`：API の本体
 - `uvicorn[standard]`：FastAPI を動かすサーバー（`--reload` による自動反映を含む）
+- `sqlalchemy`：DB を Python のクラスで扱うライブラリ（ORM）
+- `psycopg[binary]`：PostgreSQL につなぐドライバー
+- `alembic`：テーブルを作る・変えるツール（マイグレーション）。手元と CI だけで使う
 
 ## 秘密情報の扱い
 
 - API キーやパスワードはリポジトリに入れません。
+- DB の接続先は、環境変数 `DATABASE_URL` から読みます。手元の DB はパスワードなしで、PC からはつなげません。
 - 必要になったら `.env.example` に変数名だけを書き、値は各自の `.env`（`.gitignore` 済み）に書きます。

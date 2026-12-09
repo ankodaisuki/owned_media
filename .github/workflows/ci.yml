@@ -90,6 +90,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
+    # テスト用の PostgreSQL。このジョブが動いているあいだだけ、別のコンテナで起動する
+    services:
+      postgres:
+        image: postgres:18                    # 手元（compose.yaml の db）と Neon に合わせる
+        env:
+          POSTGRES_DB: owned_media_test       # 最初に作る DB の名前（テスト用）
+          POSTGRES_HOST_AUTH_METHOD: trust    # パスワードなし（このジョブが終わると消える使い捨ての DB のため）
+        ports:
+          - 5432:5432
+        # DB がつなげる状態になるまで、テストの手順に進まずに待つ
+        options: >-
+          --health-cmd "pg_isready -U postgres -d owned_media_test"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+
     defaults:
       run:
         working-directory: backend
@@ -117,6 +133,9 @@ jobs:
 
       - name: テストを実行する
         run: pytest
+        env:
+          # 上の services の PostgreSQL につなぐ（テストは tests/conftest.py でテーブルを作ってから動く）
+          TEST_DATABASE_URL: postgresql://postgres@localhost:5432/owned_media_test
 
   # backend の依存パッケージの脆弱性チェック。上の backend ジョブとは別のジョブにして、並列で動かす（frontend・admin と同じ理由）
   backend-audit:
