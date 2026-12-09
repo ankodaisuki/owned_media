@@ -5,3 +5,5 @@ mypy==2.4.1
 pytest==9.2.0
 httpx2==2.17.1
 pip-audit==2.10.1
+# DB のテーブルを作る・変えるツール（マイグレーション）。手元と CI で使う。API が動くときには使わないので requirements.txt には入れない
+alembic==1.20.1
