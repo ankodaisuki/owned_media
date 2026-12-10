@@ -1,2 +1,6 @@
 fastapi==0.165.0
 uvicorn[standard]==0.54.0
+# DB（PostgreSQL）を Python のクラスで扱うライブラリ（ORM）
+sqlalchemy==2.1.10
+# PostgreSQL につなぐためのドライバー。[binary] は、ビルド済みのものを入れる（PostgreSQL のライブラリを別に入れなくても動く）
+psycopg[binary]==3.3.10

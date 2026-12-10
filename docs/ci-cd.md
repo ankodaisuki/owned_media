@@ -15,10 +15,21 @@ PR を作ったとき・PR に push したときと、main にマージされた
 | admin | lint・型チェック・テスト・脆弱性（frontend と同じ） | frontend と同じ | `docker compose run --rm --no-deps admin sh -c "npm run lint && npm run typecheck && npm test && npm audit --audit-level=high"` | [#10](https://github.com/ankodaisuki/owned_media/pull/10) |
 | backend | lint | ruff（ルールは `backend/ruff.toml`） | `docker compose run --rm --no-deps api ruff check .` | [#11](https://github.com/ankodaisuki/owned_media/pull/11) |
 | backend | 型チェック（`strict`） | mypy（設定は `backend/mypy.ini`） | `docker compose run --rm --no-deps api mypy .` | [#12](https://github.com/ankodaisuki/owned_media/pull/12) |
-| backend | テスト | pytest（設定は `backend/pytest.ini`、テストは `backend/tests/`） | `docker compose run --rm --no-deps api pytest` | [#13](https://github.com/ankodaisuki/owned_media/pull/13) |
+| backend | テスト（警告も 1 つで失敗。テスト用の PostgreSQL で動く） | pytest（設定は `backend/pytest.ini`、テストは `backend/tests/`） | `docker compose run --rm api pytest` | [#13](https://github.com/ankodaisuki/owned_media/pull/13) |
 | backend | 依存パッケージの脆弱性（1 件でもあれば失敗） | pip-audit（`requirements-dev.txt` を調べる） | `docker compose run --rm --no-deps api pip-audit -r requirements-dev.txt` | [#14](https://github.com/ankodaisuki/owned_media/pull/14) |
 
 手元での実行は、コンテナの中で動かす（Node.js と Python のバージョンを CI と揃えるため）。`package.json` や `requirements*.txt` を変えたあとは、先に `docker compose build <サービス名>`（`web`・`admin`・`api`）でイメージを作り直す。
+
+backend のテストだけは、`--no-deps` を付けない。テストは DB を使うので、`db` のコンテナも一緒に起動する必要があるため。
+
+backend のテストは、PostgreSQL 18（Neon と同じ種類・同じバージョンの DB）のテスト用の DB で動く。SQLite などのほかの DB で代わりにはしない。接続先は環境変数 `TEST_DATABASE_URL` から読む。
+
+| 場所 | テスト用の DB | 設定している場所 |
+|---|---|---|
+| 手元 | `db` のコンテナの中の `owned_media_test`（開発用の `owned_media` とは別） | `compose.yaml` |
+| CI | `backend` ジョブの `services` で起動する PostgreSQL。ジョブが終わると消える | `.github/workflows/ci.yml` |
+
+テストの最初に、テスト用の DB のテーブルをすべて消し、マイグレーションを最後まで流して作り直す（`backend/tests/conftest.py`）。間違えてほかの DB を消さないように、DB の名前が `_test` で終わらないときは止まる。テストごとに、入れたデータを取り消す（ROLLBACK）ので、テスト同士は影響しない。
 
 backend の開発用のパッケージ（ruff など）は `backend/requirements-dev.txt` に書いている。Vercel は `requirements.txt` だけを読むので、ステージングには入らない。手元のコンテナと CI は `requirements-dev.txt` から入れる。
 
@@ -32,7 +43,7 @@ frontend と admin は検査の手順が同じで、違うのはフォルダだ�
 |---|---|
 | `frontend`・`admin` | lint・型チェック・テスト |
 | `frontend (audit)`・`admin (audit)`・`backend (audit)` | 依存パッケージの脆弱性チェック |
-| `backend` | lint・型チェック・テスト（Python のバージョンはルートの `.python-version` から読む） |
+| `backend` | lint・型チェック・テスト（Python のバージョンはルートの `.python-version` から読む。テストのために PostgreSQL も起動する） |
 
 - すべてのジョブは、それぞれ別の仮想マシンで並列に動く
 - `fail-fast: false` にしているので、どれかが落ちても、ほかのジョブは止まらずに最後まで動く。どのアプリが落ちたのかが、チェック欄だけでわかる
@@ -100,8 +111,33 @@ Vercel は CI の結果を待たずにデプロイする（Rulesets が止める
 |---|---|---|
 | `API_BASE_URL` | `owned-media-web`、`owned-media-admin` | API の URL。サーバー側から API を呼ぶときに使う |
 | `FRONTEND_ORIGINS` | `owned-media-api` | API を呼んでよいサイトの URL（CORS） |
+| `DATABASE_URL` | `owned-media-api` | DB（Neon）の接続先。API が記事を読むときに使う（`backend/db.py`）。Neon の連携が自動で入れる |
 
-どちらも Production と Preview の両方に設定している。
+どれも Production と Preview の両方に設定している。
+
+web と admin のプレビューの `API_BASE_URL` には、**ステージングの API** の URL を入れている。プレビューの API は Vercel のチームのメンバーしか開けず（下の「誰が見られるか」）、web や admin のサーバーからは呼べないため。そのため、API と画面を同じブランチで一緒に変えたときは、プレビューの画面には新しい API の結果が出ない。両方そろった状態は手元（docker compose）で確かめ、main にマージしたあとステージングで確かめる。
+
+### DB（Neon）
+
+| 項目 | 内容 |
+|---|---|
+| 作り方 | Vercel の画面の Storage から作った（Vercel の Marketplace の Neon の連携）。Neon のアカウントは別に作っていない |
+| プラン | Free |
+| リージョン | Washington, D.C.（iad1）。`owned-media-api` の Function Region と同じ |
+| つないでいるプロジェクト・環境 | `owned-media-api` の Production と Preview。Development はつながない（手元は docker compose の DB を使う） |
+| プレビューとステージング | 同じ DB を使う（理由は ADR 002） |
+
+- 連携をつなぐと、`DATABASE_URL` のほかに、`DATABASE_URL_UNPOOLED`・`PGHOST` など、同じ接続先を別の書き方にした変数が入る。Neon のほかの機能用の変数も入る。API が読むのは `DATABASE_URL` だけ
+- `DATABASE_URL` は、接続をまとめる仕組み（pooler）を通る URL。アクセスが増えて Vercel の関数が何台にも増えても、DB への接続が増えすぎない。`DATABASE_URL_UNPOOLED` は pooler を通らない URL で、テーブルを作るとき（マイグレーション）に使う（README の「Neon にテーブルと記事を入れるとき」）
+- 環境変数を足したり変えたりしたときは、Redeploy する。デプロイは、作られたときの環境変数を持ち続けるため
+
+読者向けサイトの `og:url`（SNS に URL を貼ったときのページの URL）などに使う「サイトの URL」は、Vercel が自動で入れる環境変数（システム環境変数）から作っている（`frontend/lib/site.ts` の `siteUrl()`）。Vercel の画面で設定する必要はない。
+
+| 環境 | 使う変数 | サイトの URL |
+|---|---|---|
+| ステージング（`VERCEL_ENV` が `production`） | `VERCEL_PROJECT_PRODUCTION_URL` | <https://owned-media-web.vercel.app> |
+| プレビュー（`VERCEL_ENV` が `preview`） | `VERCEL_BRANCH_URL`（なければ `VERCEL_URL`） | ブランチごとのプレビューの URL |
+| 手元（docker compose） | なし | <http://localhost:3000> |
 
 ### ランタイムのバージョン
 
@@ -117,11 +153,12 @@ Root Directory の外にあるファイルは、Vercel からは見えない。�
 何も設定しないと、どのフォルダを変えても 3 つのプロジェクトすべてがビルドされる。そこで 3 つのプロジェクトの Ignored Build Step に、次のコマンドを設定している。
 
 ```bash
-if git diff --quiet "$VERCEL_GIT_PREVIOUS_SHA" HEAD -- .; then exit 0; else exit 1; fi
+if [ "$VERCEL_GIT_PREVIOUS_SHA" = "$VERCEL_GIT_COMMIT_SHA" ]; then exit 1; elif git diff --quiet "$VERCEL_GIT_PREVIOUS_SHA" HEAD -- .; then exit 0; else exit 1; fi
 ```
 
-- `$VERCEL_GIT_PREVIOUS_SHA` は、そのブランチで最後にデプロイが成功したコミット
-- そこから Root Directory（`.`）の中に差分がなければ、ビルドを飛ばす（終了コード 0）
+- `$VERCEL_GIT_PREVIOUS_SHA` は、そのブランチで最後にデプロイが成功したコミット。`$VERCEL_GIT_COMMIT_SHA` は、今回デプロイするコミット
+- 2 つが同じときは、同じコミットをもう一度デプロイしている（Redeploy）。環境変数を変えたあとなどに使うので、必ずビルドする（終了コード 1）。この条件がないと、差分なしと判断されて Redeploy が止まる
+- 違うコミットで、Root Directory（`.`）の中に差分がなければ、ビルドを飛ばす（終了コード 0）
 - 差分があれば、ビルドする（終了コード 1）
 - 比べる相手がないとき（ブランチの最初のデプロイや、force push で消えたコミットと比べるときなど）は `git diff` がエラー（終了コード 128）になる。Vercel は 0 と 1 以外をデプロイの失敗として扱うので、`if` で 1 に置き換えて、ビルドするようにしている
 
@@ -131,3 +168,5 @@ if git diff --quiet "$VERCEL_GIT_PREVIOUS_SHA" HEAD -- .; then exit 0; else exit
 |---|---|
 | ステージング（上の表の URL） | 誰でも |
 | プレビュー（PR ごとの URL） | Vercel のチームのメンバーだけ（Vercel の Deployment Protection） |
+
+ステージングは誰でも見られるので、読者向けサイトは全ページに `noindex, nofollow`（検索エンジンに載せない指定）を付けている（`frontend/app/layout.tsx` の `robots`）。本番として公開するときに外す。
