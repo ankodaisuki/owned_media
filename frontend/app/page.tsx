@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { getHealth } from "@/lib/health";
 import { baseOpenGraph } from "@/lib/site";
 
@@ -16,6 +17,7 @@ export default async function HomePage() {
   return (
     <main>
       <h1>オウンドメディア（読者向け）</h1>
+      <Link href="/articles">記事一覧へ</Link>
       <h2>backend の状態</h2>
       {health ? (
         <pre>{JSON.stringify(health)}</pre>

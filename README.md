@@ -63,7 +63,7 @@ DB のデータは、コンテナを止めても残ります。そのため、�
 
 | URL | 表示されれば OK |
 |---|---|
-| <http://localhost:3000> | 「オウンドメディア（読者向け）」と `{"status":"ok"}` |
+| <http://localhost:3000> | 「オウンドメディア（読者向け）」、記事一覧へのリンク、`{"status":"ok"}` |
 | <http://localhost:3000/articles> | 「記事一覧」と、記事 3 件のタイトル（新しい順） |
 | <http://localhost:3000/articles/what-is-generative-ai> | 記事 1 件のタイトル・公開日・本文 |
 | <http://localhost:3001> | 「管理画面（準備中）」 |
