@@ -111,10 +111,25 @@ Vercel は CI の結果を待たずにデプロイする（Rulesets が止める
 |---|---|---|
 | `API_BASE_URL` | `owned-media-web`、`owned-media-admin` | API の URL。サーバー側から API を呼ぶときに使う |
 | `FRONTEND_ORIGINS` | `owned-media-api` | API を呼んでよいサイトの URL（CORS） |
+| `DATABASE_URL` | `owned-media-api` | DB（Neon）の接続先。API が記事を読むときに使う（`backend/db.py`）。Neon の連携が自動で入れる |
 
-どちらも Production と Preview の両方に設定している。
+どれも Production と Preview の両方に設定している。
 
-記事の API は、DB の接続先を環境変数 `DATABASE_URL` から読む（`backend/db.py`）。`owned-media-api` にはまだ設定していない。そのため、DB から読むようにしたコードを Vercel にデプロイすると、`/articles`・`/articles/{slug}` はエラー（500）を返す。`/health` は DB を使わないので動く。
+web と admin のプレビューの `API_BASE_URL` には、**ステージングの API** の URL を入れている。プレビューの API は Vercel のチームのメンバーしか開けず（下の「誰が見られるか」）、web や admin のサーバーからは呼べないため。そのため、API と画面を同じブランチで一緒に変えたときは、プレビューの画面には新しい API の結果が出ない。両方そろった状態は手元（docker compose）で確かめ、main にマージしたあとステージングで確かめる。
+
+### DB（Neon）
+
+| 項目 | 内容 |
+|---|---|
+| 作り方 | Vercel の画面の Storage から作った（Vercel の Marketplace の Neon の連携）。Neon のアカウントは別に作っていない |
+| プラン | Free |
+| リージョン | Washington, D.C.（iad1）。`owned-media-api` の Function Region と同じ |
+| つないでいるプロジェクト・環境 | `owned-media-api` の Production と Preview。Development はつながない（手元は docker compose の DB を使う） |
+| プレビューとステージング | 同じ DB を使う（理由は ADR 002） |
+
+- 連携をつなぐと、`DATABASE_URL` のほかに、`DATABASE_URL_UNPOOLED`・`PGHOST` など、同じ接続先を別の書き方にした変数が入る。Neon のほかの機能用の変数も入る。API が読むのは `DATABASE_URL` だけ
+- `DATABASE_URL` は、接続をまとめる仕組み（pooler）を通る URL。アクセスが増えて Vercel の関数が何台にも増えても、DB への接続が増えすぎない。`DATABASE_URL_UNPOOLED` は pooler を通らない URL で、テーブルを作るとき（マイグレーション）に使う（README の「Neon にテーブルと記事を入れるとき」）
+- 環境変数を足したり変えたりしたときは、Redeploy する。デプロイは、作られたときの環境変数を持ち続けるため
 
 読者向けサイトの `og:url`（SNS に URL を貼ったときのページの URL）などに使う「サイトの URL」は、Vercel が自動で入れる環境変数（システム環境変数）から作っている（`frontend/lib/site.ts` の `siteUrl()`）。Vercel の画面で設定する必要はない。
 
@@ -138,11 +153,12 @@ Root Directory の外にあるファイルは、Vercel からは見えない。�
 何も設定しないと、どのフォルダを変えても 3 つのプロジェクトすべてがビルドされる。そこで 3 つのプロジェクトの Ignored Build Step に、次のコマンドを設定している。
 
 ```bash
-if git diff --quiet "$VERCEL_GIT_PREVIOUS_SHA" HEAD -- .; then exit 0; else exit 1; fi
+if [ "$VERCEL_GIT_PREVIOUS_SHA" = "$VERCEL_GIT_COMMIT_SHA" ]; then exit 1; elif git diff --quiet "$VERCEL_GIT_PREVIOUS_SHA" HEAD -- .; then exit 0; else exit 1; fi
 ```
 
-- `$VERCEL_GIT_PREVIOUS_SHA` は、そのブランチで最後にデプロイが成功したコミット
-- そこから Root Directory（`.`）の中に差分がなければ、ビルドを飛ばす（終了コード 0）
+- `$VERCEL_GIT_PREVIOUS_SHA` は、そのブランチで最後にデプロイが成功したコミット。`$VERCEL_GIT_COMMIT_SHA` は、今回デプロイするコミット
+- 2 つが同じときは、同じコミットをもう一度デプロイしている（Redeploy）。環境変数を変えたあとなどに使うので、必ずビルドする（終了コード 1）。この条件がないと、差分なしと判断されて Redeploy が止まる
+- 違うコミットで、Root Directory（`.`）の中に差分がなければ、ビルドを飛ばす（終了コード 0）
 - 差分があれば、ビルドする（終了コード 1）
 - 比べる相手がないとき（ブランチの最初のデプロイや、force push で消えたコミットと比べるときなど）は `git diff` がエラー（終了コード 128）になる。Vercel は 0 と 1 以外をデプロイの失敗として扱うので、`if` で 1 に置き換えて、ビルドするようにしている
 

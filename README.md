@@ -118,6 +118,47 @@ docker compose up --build -V
 
 流れる SQL は、`alembic upgrade head --sql` で、DB を変えずに確かめられます。マイグレーションのファイルを作り忘れると、テスト（`backend/tests/test_migrations.py`）が失敗します。
 
+Vercel の API が使う DB（Neon）にも流す必要があります。手順は次の「Neon にテーブルと記事を入れるとき」です。
+
+### Neon にテーブルと記事を入れるとき
+
+Vercel の API（ステージングとプレビュー）は、Neon の DB を使います。Neon のテーブル作成と記事の投入は、手元の Docker（`api` のコンテナ）から、接続先だけを Neon に変えて流します。Neon の設定は [docs/ci-cd.md](docs/ci-cd.md) の「DB（Neon）」にあります。
+
+> プレビューとステージングは同じ DB です。Neon にマイグレーションを流すと、その時点でステージングの DB も変わります。
+
+1. リポジトリのルートに `.env.neon` を作り、次の 1 行を書きます。`.env.neon` は `.gitignore` 済みです。
+
+   ```bash
+   DATABASE_URL='（Neon の接続先）'
+   ```
+
+   - 値は、Vercel の Storage → Neon の DB → `.env.local` のタブ → Show secret で表示される `DATABASE_URL_UNPOOLED` です（pooler を通らない URL。テーブルを作るときはこちらを使います）
+   - 値は `'` で囲みます。URL に入っている `&` を、シェルが記号として読まないようにするためです
+   - 値をチャットや Issue などに貼らないでください
+
+2. Git に入らないことを確かめます。`.gitignore` の行が表示されれば大丈夫です。
+
+   ```bash
+   git check-ignore -v .env.neon
+   ```
+
+3. 流します。`( ... )` の中で読み込んだ接続先は、`)` を抜けると消えます。
+
+   ```bash
+   # 今の状態を見るだけ（DB を変えない）。まず、つながるかをこれで確かめる
+   ( set -a && . ./.env.neon && set +a &&
+     docker compose run --rm --no-deps -e DATABASE_URL api alembic current )
+
+   # テーブルを最新にして、サンプルの記事を入れる
+   ( set -a && . ./.env.neon && set +a &&
+     docker compose run --rm --no-deps -e DATABASE_URL api alembic upgrade head &&
+     docker compose run --rm --no-deps -e DATABASE_URL api python seed.py )
+   ```
+
+   - `-e DATABASE_URL` のように値を書かずに名前だけ渡すと、シェルにある値がコンテナに渡ります。`compose.yaml` に書いた手元用の値より優先されます。接続先はコマンドの履歴に残りません
+   - `--no-deps` で、手元の `db` を起動しません（使わないため）
+   - `(` と `)` を付け忘れると、接続先がターミナルに残ります。そのあと同じターミナルで動かすほかのコマンドが、Neon につながってしまいます。残っていないかは `echo ${DATABASE_URL:+残っています}`（値は表示されません）で確かめ、残っていたら `unset DATABASE_URL` で消します
+
 ## ディレクトリ構成
 
 ```text
@@ -185,6 +226,7 @@ docker compose up --build -V
 2. `web` は、サーバー側で `API_BASE_URL=http://api:8000` の API（`/health`・`/articles`・`/articles/{slug}`）を呼び、結果を表示します。
 3. `api` は、Docker Compose の中で FastAPI コンテナを指す名前です。自分の PC のブラウザからは `localhost` でアクセスします。
 4. `api` は、`DATABASE_URL=postgresql://postgres@db:5432/owned_media` の DB から記事を読みます。`db` のポートは PC に開けていないので、`api` からだけつなげます。
+5. Vercel では、`api` は Neon の DB から記事を読みます（[docs/ci-cd.md](docs/ci-cd.md) の「DB（Neon）」）。
 
 ## バージョン固定とパッケージ（セキュリティ方針）
 
@@ -213,4 +255,5 @@ docker compose up --build -V
 
 - API キーやパスワードはリポジトリに入れません。
 - DB の接続先は、環境変数 `DATABASE_URL` から読みます。手元の DB はパスワードなしで、PC からはつなげません。
+- Neon の接続先は、Vercel の環境変数（Neon の連携が自動で入れます）と、Neon にテーブルを作るときの手元の `.env.neon`（`.gitignore` 済み）にだけあります。
 - 必要になったら `.env.example` に変数名だけを書き、値は各自の `.env`（`.gitignore` 済み）に書きます。
