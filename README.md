@@ -155,6 +155,17 @@ Vercel の API（ステージングとプレビュー）は、Neon の DB を使
      docker compose run --rm --no-deps -e DATABASE_URL api python seed.py )
    ```
 
+   `alembic current` の結果は、最後の行で見分けます。
+
+   | 最後の行 | 状態 |
+   |---|---|
+   | 英数字 12 文字と `(head)`（例：`8f35e3ebe60a (head)`） | つながっていて、テーブルも最新 |
+   | 英数字 12 文字だけ（`(head)` がない） | つながっているが、テーブルが古い。2 つ目のコマンドで最新にする |
+   | `INFO  [alembic.runtime.migration] Will assume transactional DDL.` | つながっているが、テーブルがまだない（初めて流すとき）。2 つ目のコマンドで作る |
+   | `sqlalchemy.exc.OperationalError` で始まるエラー | つながっていない。`.env.neon` の値と、`'` で囲んでいるかを確かめる |
+
+   2 つ目のコマンドがうまくいくと、最後に「記事を 3 件入れました（同じ slug の記事は上書きしました）」と出ます。そのあと、もう一度 `alembic current` を流すと、`(head)` が付いた行が出ます。
+
    - `-e DATABASE_URL` のように値を書かずに名前だけ渡すと、シェルにある値がコンテナに渡ります。`compose.yaml` に書いた手元用の値より優先されます。接続先はコマンドの履歴に残りません
    - `--no-deps` で、手元の `db` を起動しません（使わないため）
    - `(` と `)` を付け忘れると、接続先がターミナルに残ります。そのあと同じターミナルで動かすほかのコマンドが、Neon につながってしまいます。残っていないかは `echo ${DATABASE_URL:+残っています}`（値は表示されません）で確かめ、残っていたら `unset DATABASE_URL` で消します
@@ -250,6 +261,16 @@ Vercel の API（ステージングとプレビュー）は、Neon の DB を使
 - `sqlalchemy`：DB を Python のクラスで扱うライブラリ（ORM）
 - `psycopg[binary]`：PostgreSQL につなぐドライバー
 - `alembic`：テーブルを作る・変えるツール（マイグレーション）。手元と CI だけで使う
+
+次のものは、コードの検査（PR ごとに CI で自動で走るチェック）だけに使います。ステージングには入りません。
+
+- `eslint`・`eslint-config-next`：frontend・admin の lint（書き方の誤りや、Next.js で避けたい書き方を見つける）
+- `vitest`：frontend・admin のテスト
+- `ruff`：backend の lint
+- `mypy`：backend の型チェック
+- `pytest`：backend のテスト
+- `httpx2`：pytest から API を呼ぶために使う（FastAPI のテスト用のクライアントが使うライブラリ）
+- `pip-audit`：backend の依存パッケージの脆弱性チェック（frontend・admin は npm に入っている `npm audit` を使う）
 
 ## 秘密情報の扱い
 
