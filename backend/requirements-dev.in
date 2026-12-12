@@ -1,0 +1,15 @@
+# 開発と CI だけで使うパッケージ。人が直すのはこのファイル（Vercel には入れない。Vercel は requirements.txt だけを読む）
+# 直したら、README の「パッケージを足す・変えるとき」の手順で requirements-dev.txt を作り直す（requirements-dev.txt は手で直さない）
+# アプリのパッケージも入れる
+-r requirements.in
+# アプリのパッケージ（間接依存も含む）は、requirements.txt と同じ版にそろえる
+-c requirements.txt
+ruff==0.17.6
+mypy==2.4.1
+pytest==9.2.0
+httpx2==2.17.1
+pip-audit==2.10.1
+# DB のテーブルを作る・変えるツール（マイグレーション）。手元と CI で使う。API が動くときには使わないので requirements.in には入れない
+alembic==1.20.1
+# requirements.in から requirements.txt を作るツール（requirements-dev.in からも同じように作る）
+pip-tools==7.7.0
