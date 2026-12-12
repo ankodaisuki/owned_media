@@ -15,7 +15,7 @@ anyio==4.16.0
     #   watchfiles
 click==8.5.1
     # via uvicorn
-fastapi==0.165.0
+fastapi==0.165.1
     # via -r requirements.in
 h11==0.16.0
     # via uvicorn
@@ -56,7 +56,7 @@ typing-inspection==0.4.5
     # via
     #   fastapi
     #   pydantic
-uvicorn==0.54.0
+uvicorn==0.55.0
     # via -r requirements.in
 uvloop==0.24.0
     # via uvicorn
