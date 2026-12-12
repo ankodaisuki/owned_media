@@ -14,15 +14,20 @@ updates:
       interval: monthly # 毎月 1 日
       time: "09:00"
       timezone: Asia/Tokyo
-    # 新しい版が出てから 7 日待って PR にする（乗っ取られたパッケージが公開され、数日で消される事件があるため）。脆弱性を直す PR には効かない
+    # 出てから 7 日たっていない版は選ばず、7 日たった中でいちばん新しい版にする（乗っ取られたパッケージが公開され、数日で消される事件があるため）。脆弱性を直す PR には効かない
     cooldown:
       default-days: 7
-    # minor と patch は、場所（frontend・admin）ごとに 1 つの PR にまとめる。major は 1 つずつ別の PR になる
+    # minor と patch は、frontend と admin を合わせて 1 つの PR にまとめる。major は、パッケージと場所ごとに別の PR になる
     groups:
       minor-and-patch:
         update-types:
           - minor
           - patch
+    # @types/node（Node.js の型）は、major を上げない。型の版は、実際に動かす Node.js（22。人が上げる）の major に合わせる
+    ignore:
+      - dependency-name: "@types/node"
+        update-types:
+          - version-update:semver-major
     # コミットメッセージと PR のタイトルを「build(deps): …」（開発用は「build(deps-dev): …」）にする
     commit-message:
       prefix: build
