@@ -2,7 +2,7 @@ FROM node:22.23.5-alpine
 
 WORKDIR /app
 COPY package.json package-lock.json ./
-# package-lock.json どおりのバージョンで入れる（composer install と同じ考え方）
+# package-lock.json に書いてある版のとおりに入れる（package.json だけを見て、新しい版を入れることはしない）
 RUN npm ci
 COPY . ./
 

@@ -82,6 +82,19 @@ GitHub の Rulesets で、main ブランチに次のルールをかけている�
 
 2 を確かめるのは、検査が本当に動いているかを見るため。CI が通るだけでは、検査が空振りしているのか、問題がないのかを区別できない。
 
+### Dependabot の PR
+
+Dependabot（`.github/dependabot.yml`）が作る PR にも、人の PR と同じ CI が走る。必須のチェックも同じで、通らないとマージできない。自動ではマージしない。決めた理由は [ADR 003](decisions/003-dependency-lock-and-dependabot.md)、対応の期限は README の「セキュリティ情報が出たとき」。
+
+| PR | いつ来るか | ブランチ名の形 |
+|---|---|---|
+| 版を上げる PR | 毎月 1 日の 9 時（出てから 7 日たっていない版は翌月） | `dependabot/<npm_and_yarn・pip・github_actions>/...` |
+| 脆弱性を直す PR | 脆弱性が公開され、修正版があるとき（いつでも） | 同じ |
+
+- PR のタイトルは `build(deps): …`（開発用のパッケージは `build(deps-dev): …`）、GitHub Actions は `ci(deps): …` になる
+- backend の PR では、Dependabot が `.in` の版を上げ、`.txt` を `pip-compile` で作り直す。Dependabot の中の pip-compile は、このリポジトリの版と違うことがあり、書き方の差で `backend` の「`.txt` が `.in` と合っているか」が失敗することがある。そのときは、PR のブランチを手元に持ってきて、README の「パッケージを足す・変えるとき」の 2 を流し、プッシュする
+- 今の CI は、パスワードや API キー（GitHub の Settings の Secrets）を使っていない。将来 CI で Secrets を使うときは、Dependabot 用の場所（Settings → Secrets and variables → Dependabot）にも同じ名前で登録する。Dependabot の PR で動く CI は、ふだんの Secrets を読めないため
+
 ## CD（ステージングへのデプロイ）
 
 Vercel と GitHub の連携でデプロイしている。GitHub Actions ではデプロイしない（理由は [ADR 001](decisions/001-deploy-target-and-db.md)）。

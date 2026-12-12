@@ -192,6 +192,7 @@ Vercel の API（ステージングとプレビュー）は、Neon の DB を使
 ├── compose.yaml          # 4 つのコンテナをまとめて起動する設定
 ├── .env.example          # 環境変数の見本（.env 本体はコミットしない）
 ├── .github/
+│   ├── dependabot.yml    # Dependabot（パッケージの版を上げる PR を毎月作る）の設定
 │   └── workflows/
 │       └── ci.yml        # CI（PR ごとの自動チェック）
 ├── .gitignore
@@ -262,12 +263,17 @@ Vercel の API（ステージングとプレビュー）は、Neon の DB を使
 |---|---|---|
 | Node.js | 22.23.5 | `.nvmrc`、`frontend/Dockerfile`、`admin/Dockerfile` |
 | Python | 3.12.14 | `.python-version`、`backend/Dockerfile`、`backend/.python-version`（Vercel 用。`3.12` までしか書いていない） |
-| Next.js / React | 16.4.6 / 19.3.1 | `package.json` と `package-lock.json` |
-| TypeScript | 5.9.3 | `package.json` と `package-lock.json` |
-| FastAPI / Uvicorn | 0.165.0 / 0.54.0 | `backend/requirements.txt` |
-| SQLAlchemy / psycopg | 2.1.10 / 3.3.10 | `backend/requirements.txt` |
-| ruff / mypy / pytest / pip-audit / Alembic | 0.17.6 / 2.4.1 / 9.2.0 / 2.10.1 / 1.20.1 | `backend/requirements-dev.txt` |
 | PostgreSQL | 18 | `compose.yaml`、`.github/workflows/ci.yml` |
+
+Node.js・Python・PostgreSQL は、人が上げます。上げるときは、表の「書いている場所」をすべて直します。
+
+パッケージは、次のファイルで、間接依存（パッケージが中で使うパッケージ）まで版を固定しています。版は Dependabot が毎月上げるので、ここには書きません。ファイルを見てください。
+
+| 種類 | 人が直すファイル | 間接依存まで固定しているファイル |
+|---|---|---|
+| frontend・admin のパッケージ | `package.json` | `package-lock.json` |
+| backend のパッケージ | `backend/requirements.in`、`backend/requirements-dev.in` | `backend/requirements.txt`、`backend/requirements-dev.txt` |
+| CI で使う GitHub Actions | `.github/workflows/ci.yml` の `uses:` | （同じ場所） |
 
 入れているパッケージは最低限です。
 
@@ -288,6 +294,32 @@ Vercel の API（ステージングとプレビュー）は、Neon の DB を使
 - `pytest`：backend のテスト
 - `httpx2`：pytest から API を呼ぶために使う（FastAPI のテスト用のクライアントが使うライブラリ）
 - `pip-audit`：backend の依存パッケージの脆弱性チェック（frontend・admin は npm に入っている `npm audit` を使う）
+
+### 毎月の更新（Dependabot）
+
+毎月 1 日の 9 時に、Dependabot（GitHub のボット）が、パッケージの版を上げる PR を作ります。対象は frontend・admin・backend のパッケージと、CI で使う GitHub Actions です。設定は `.github/dependabot.yml` です。
+
+- 出てから 7 日たっていない版は、翌月に回します。
+- minor・patch（今までの使い方のまま使える更新）は、場所ごとに 1 つの PR にまとめます。major（使い方が変わることがある更新）は、1 つずつ別の PR になります。
+- 自動ではマージされません。CI がすべて緑なのを確かめてから、人がマージします。major は、そのパッケージのリリースノートを読んでからマージします。
+- 赤になったら、PR のブランチを手元に持ってきて直し、プッシュしてからマージします。
+
+### セキュリティ情報が出たとき
+
+使っているパッケージに脆弱性が見つかると、次の 2 つで分かります。
+
+- GitHub の Dependabot アラート（リポジトリの Security タブ。GitHub からメールも届きます）
+- CI の `frontend (audit)`・`admin (audit)`・`backend (audit)` が、コードを変えていないのに赤になる
+
+修正版が出ていれば、Dependabot が版を上げる PR を自動で作ります（毎月の更新を待ちません）。リポジトリの管理者が、深刻度に応じて、次の期限までに対応します。
+
+| 深刻度 | 期限 |
+|---|---|
+| Critical・High | 気づいてから 3 日以内にマージする |
+| Medium・Low | 次の毎月の更新で、まとめてマージする |
+| 修正版がまだ出ていない | Issue に記録し、回避策があれば入れる。修正版が出たら、上の期限で対応する |
+
+マージの仕方は、毎月の更新と同じです（CI が緑ならマージ、赤なら直してからマージ）。
 
 ## 秘密情報の扱い
 

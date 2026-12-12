@@ -1,0 +1,68 @@
+# Dependabot の設定。GitHub がこのファイルを読み、依存パッケージを新しい版に上げる PR を月 1 回作る
+# 決めた理由は docs/decisions/003-dependency-lock-and-dependabot.md
+# 脆弱性を直す PR（セキュリティアップデート）は、このファイルではなく、GitHub の Settings でオンにする（README の「セキュリティ情報が出たとき」）
+# Node.js・Python 本体（Dockerfile・.nvmrc・.python-version）は対象にしない。人が上げる
+version: 2 # 設定ファイルの書き方の版（今は 2 だけ）
+
+updates:
+  # frontend と admin（npm）。package.json と package-lock.json を書き換える
+  - package-ecosystem: npm
+    directories:
+      - /frontend
+      - /admin
+    schedule:
+      interval: monthly # 毎月 1 日
+      time: "09:00"
+      timezone: Asia/Tokyo
+    # 新しい版が出てから 7 日待って PR にする（乗っ取られたパッケージが公開され、数日で消される事件があるため）。脆弱性を直す PR には効かない
+    cooldown:
+      default-days: 7
+    # minor と patch は、場所（frontend・admin）ごとに 1 つの PR にまとめる。major は 1 つずつ別の PR になる
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+    # コミットメッセージと PR のタイトルを「build(deps): …」（開発用は「build(deps-dev): …」）にする
+    commit-message:
+      prefix: build
+      include: scope
+
+  # backend（pip）。requirements.in・requirements-dev.in の版を上げ、requirements.txt・requirements-dev.txt を pip-compile で作り直す
+  - package-ecosystem: pip
+    directory: /backend
+    schedule:
+      interval: monthly
+      time: "09:00"
+      timezone: Asia/Tokyo
+    cooldown:
+      default-days: 7
+    # minor と patch は 1 つの PR にまとめる。major は 1 つずつ別の PR になる
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+    # 「build(deps): …」にする
+    commit-message:
+      prefix: build
+      include: scope
+
+  # GitHub Actions（.github/workflows の uses: の版）
+  - package-ecosystem: github-actions
+    directory: / # GitHub Actions は / と書くと、.github/workflows を見る
+    schedule:
+      interval: monthly
+      time: "09:00"
+      timezone: Asia/Tokyo
+    cooldown:
+      default-days: 7
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+    # 「ci(deps): …」にする
+    commit-message:
+      prefix: ci
+      include: scope
