@@ -94,11 +94,27 @@ docker compose down -v
 ## 開発中の注意
 
 - `frontend/`・`admin/`・`backend/` のコードは、保存すると自動で反映されます（再起動は不要です）。
-- `package.json` や `requirements.txt` を変えたときは、イメージを作り直してください。`-V` を付けると、古い `node_modules` が残りません。
+- `package.json` や `backend/requirements*.txt` が変わったとき（`git pull` で取り込んだときも）は、イメージを作り直してください。`-V` を付けると、古い `node_modules` が残りません。
 
 ```bash
 docker compose up --build -V
 ```
+
+### パッケージを足す・変えるとき
+
+backend（Python）のパッケージは、`.in` のファイルに書きます。`.txt` は `.in` から作るファイルなので、手で直しません。
+
+1. `backend/requirements.in`（アプリで使うもの）か、`backend/requirements-dev.in`（開発と CI だけで使うもの）を直します。
+2. `.txt` を作り直します。
+
+   ```bash
+   docker compose run --rm --no-deps api sh -c "pip-compile --strip-extras requirements.in && pip-compile --strip-extras requirements-dev.in"
+   ```
+
+3. イメージを作り直します（`docker compose up --build -V`）。
+
+- 2 は、必ず Docker の中で流します。自分の PC で直接流すと、Linux（CI と Vercel）でだけ入るパッケージが抜けます
+- 2 を忘れると、CI の `backend` が失敗します
 
 ### DB のテーブルを変えるとき
 
@@ -213,8 +229,10 @@ Vercel の API（ステージングとプレビュー）は、Neon の DB を使
 └── backend/              # バックエンド API（FastAPI）
     ├── .python-version   # Vercel が読む Python のバージョン
     ├── Dockerfile
-    ├── requirements.txt  # バージョンを == で固定
-    ├── requirements-dev.txt # 開発と CI だけで使うパッケージ（ruff・Alembic など）
+    ├── requirements.in   # アプリで使うパッケージ（人が直す）
+    ├── requirements.txt  # requirements.in から作る。間接依存まで版を固定（手で直さない）
+    ├── requirements-dev.in  # 開発と CI だけで使うパッケージ（ruff・Alembic など。人が直す）
+    ├── requirements-dev.txt # requirements-dev.in から作る（手で直さない）
     ├── ruff.toml         # ruff（lint）の設定
     ├── mypy.ini          # mypy（型チェック）の設定
     ├── pytest.ini        # pytest（テスト）の設定
