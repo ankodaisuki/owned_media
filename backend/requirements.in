@@ -1,0 +1,8 @@
+# アプリ（API）で直接使うパッケージ。人が直すのはこのファイル
+# 直したら、README の「パッケージを足す・変えるとき」の手順で requirements.txt を作り直す（requirements.txt は手で直さない）
+fastapi==0.165.0
+uvicorn[standard]==0.54.0
+# DB（PostgreSQL）を Python のクラスで扱うライブラリ（ORM）
+sqlalchemy==2.1.10
+# PostgreSQL につなぐためのドライバー。[binary] は、ビルド済みのものを入れる（PostgreSQL のライブラリを別に入れなくても動く）
+psycopg[binary]==3.3.10

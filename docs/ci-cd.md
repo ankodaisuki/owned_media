@@ -17,6 +17,7 @@ PR を作ったとき・PR に push したときと、main にマージされた
 | backend | 型チェック（`strict`） | mypy（設定は `backend/mypy.ini`） | `docker compose run --rm --no-deps api mypy .` | [#12](https://github.com/ankodaisuki/owned_media/pull/12) |
 | backend | テスト（警告も 1 つで失敗。テスト用の PostgreSQL で動く） | pytest（設定は `backend/pytest.ini`、テストは `backend/tests/`） | `docker compose run --rm api pytest` | [#13](https://github.com/ankodaisuki/owned_media/pull/13) |
 | backend | 依存パッケージの脆弱性（1 件でもあれば失敗） | pip-audit（`requirements-dev.txt` を調べる） | `docker compose run --rm --no-deps api pip-audit -r requirements-dev.txt` | [#14](https://github.com/ankodaisuki/owned_media/pull/14) |
+| backend | `requirements*.txt` が `.in` と合っているか（`.in` を直して `.txt` を作り直し忘れると失敗） | pip-tools（`pip-compile`） | README の「パッケージを足す・変えるとき」の 2 を流し、`git diff -- backend/requirements*.txt` に何も出なければ OK | [#24](https://github.com/ankodaisuki/owned_media/pull/24) |
 
 手元での実行は、コンテナの中で動かす（Node.js と Python のバージョンを CI と揃えるため）。`package.json` や `requirements*.txt` を変えたあとは、先に `docker compose build <サービス名>`（`web`・`admin`・`api`）でイメージを作り直す。
 
@@ -31,7 +32,16 @@ backend のテストは、PostgreSQL 18（Neon と同じ種類・同じバージ
 
 テストの最初に、テスト用の DB のテーブルをすべて消し、マイグレーションを最後まで流して作り直す（`backend/tests/conftest.py`）。間違えてほかの DB を消さないように、DB の名前が `_test` で終わらないときは止まる。テストごとに、入れたデータを取り消す（ROLLBACK）ので、テスト同士は影響しない。
 
-backend の開発用のパッケージ（ruff など）は `backend/requirements-dev.txt` に書いている。Vercel は `requirements.txt` だけを読むので、ステージングには入らない。手元のコンテナと CI は `requirements-dev.txt` から入れる。
+backend のパッケージは、人が `.in` に書き、pip-tools（`pip-compile`）で `.txt` を作る。`.txt` には、間接依存（パッケージが中で使うパッケージ）まで `==` で版が書かれる（Node の `package-lock.json` と同じ役割）。
+
+| 人が書く | 作られる | 中身 | 入れる場所 |
+|---|---|---|---|
+| `requirements.in` | `requirements.txt` | アプリで使うもの | Vercel（`requirements.txt` だけを読む） |
+| `requirements-dev.in` | `requirements-dev.txt` | アプリの分（`-r requirements.in`）と、開発と CI だけで使うもの（ruff など） | 手元のコンテナと CI |
+
+- `requirements-dev.in` には `-c requirements.txt` も書いている。アプリの分の版を、`requirements.txt` とそろえるため（CI で確かめた版と、Vercel に入る版を同じにする）
+- `.txt` は Linux（Docker の中）で作る。CI と Vercel は Linux で、Linux でだけ入るパッケージがあるため
+- CI の `backend` ジョブで、`.txt` を作り直して差がないことを確かめている。`pip-compile` は、`--upgrade` を付けない限り `.txt` に書いてある版を使うので、新しい版が出ただけでは失敗しない
 
 admin にはまだテストがないので、`vitest run --passWithNoTests` にして、テストが 0 個でも失敗しないようにしている。
 

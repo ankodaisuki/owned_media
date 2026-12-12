@@ -125,6 +125,12 @@ jobs:
       - name: 依存パッケージをインストールする
         run: pip install -r requirements-dev.txt
 
+      - name: requirements.txt と requirements-dev.txt が最新かを確かめる
+        run: |
+            pip-compile --strip-extras requirements.in
+            pip-compile --strip-extras requirements-dev.in
+            git diff --exit-code -- requirements.txt requirements-dev.txt
+
       - name: lint を実行する
         run: ruff check --output-format=github .
 
@@ -162,7 +168,7 @@ jobs:
       - name: 依存パッケージをインストールする
         run: pip install -r requirements-dev.txt
 
-      # requirements-dev.txt（-r で requirements.txt も読む）に書いたパッケージを調べる
+      # requirements-dev.txt に書いたパッケージを調べる（アプリの分も含めて、間接依存まで全部の版が書いてある）
       # pip-audit は一時的な環境で依存関係を解決して調べる（上のステップで入れたパッケージを調べるのではない）
       - name: 脆弱性の確認をする
         run: pip-audit -r requirements-dev.txt
