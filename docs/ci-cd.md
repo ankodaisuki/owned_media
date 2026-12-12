@@ -88,7 +88,7 @@ Dependabot（`.github/dependabot.yml`）が作る PR にも、人の PR と同�
 
 | PR | いつ来るか | ブランチ名の形 |
 |---|---|---|
-| 版を上げる PR | 毎月 1 日の 9 時（出てから 7 日たっていない版は翌月） | `dependabot/<npm_and_yarn・pip・github_actions>/...` |
+| 版を上げる PR | 毎月 1 日の 9 時（出てから 7 日たった版の中で、いちばん新しい版にする） | `dependabot/<npm_and_yarn・pip・github_actions>/...` |
 | 脆弱性を直す PR | 脆弱性が公開され、修正版があるとき（いつでも） | 同じ |
 
 - PR のタイトルは `build(deps): …`（開発用のパッケージは `build(deps-dev): …`）、GitHub Actions は `ci(deps): …` になる

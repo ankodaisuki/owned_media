@@ -26,7 +26,7 @@
 | 更新の仕組み | Dependabot（GitHub に組み込みのボット） | Dependabot、Renovate |
 | Dependabot に作らせる PR | 脆弱性を直す PR と、毎月 1 回、版を上げる PR | 脆弱性を直す PR だけ、両方 |
 | Dependabot に見せるもの | npm（frontend・admin）、pip（backend）、GitHub Actions | 左の 3 つ、Dockerfile・`compose.yaml` も含める |
-| PR のまとめ方 | minor・patch は場所ごとに 1 つの PR。major は 1 つずつ | 全部まとめる、全部 1 つずつ、左のやり方 |
+| PR のまとめ方 | minor・patch はまとめて 1 つの PR（frontend と admin は合わせて 1 つ）。major は 1 つずつ | 全部まとめる、全部 1 つずつ、左のやり方 |
 | 新しい版を待つ日数 | 7 日 | 待たない、3 日（GitHub の初期値）、7 日 |
 | マージ | 人がする | 人がする、CI が緑なら自動でマージする |
 | 脆弱性への対応 | 深刻度ごとに期限を決める（README の「セキュリティ情報が出たとき」） | 期限を決めない、深刻度ごとに期限を決める |
@@ -62,7 +62,7 @@
 
 - minor・patch は、今までの使い方のまま使える更新（と、作者が約束しているもの）なので、まとめて CI で確かめれば足りる。
 - major は使い方が変わることがあるので、1 つずつ PR にして、リリースノートを読んでからマージする。
-- frontend と admin は、別の PR になる（Dependabot は、場所ごとにまとめるため）。
+- frontend と admin の minor・patch は、合わせて 1 つの PR になる（下の「追記」で、最初の PR で確かめた）。
 
 ### 新しい版を待つ日数：7 日
 
@@ -88,6 +88,34 @@
 - Dependabot の PR にも、人の PR と同じ CI が走る。必須のチェックが通らないと、マージできない。
 - Dependabot が中で使う pip-compile の版は、このリポジトリの pip-tools（`requirements-dev.in`）とは違うことがある。出力の書き方が少しでも違うと、Dependabot の pip の PR で、CI の「`.txt` が `.in` と合っているか」が失敗する。そのときは、PR のブランチで `.txt` を作り直してプッシュする。
 - Dependabot のアラートと、脆弱性を直す PR は、GitHub のリポジトリの設定でオンにする（ファイルには書けない）。
+
+## 追記：最初の Dependabot の PR で分かったこと（2026-12-12）
+
+`dependabot.yml` を main に入れた直後（#25）、毎月 1 日を待たずに、Dependabot が PR を 8 つ作った。
+
+| 分かったこと | 結果 |
+|---|---|
+| frontend と admin の minor・patch | 場所ごとではなく、合わせて 1 つの PR になった（#27） |
+| major | パッケージと場所ごとに 1 つずつの PR になった（frontend・admin で 3 つずつ） |
+| 7 日の待ち | 7 日たっていない版があるパッケージも、見送りにはならない。7 日たった版の中でいちばん新しい版の PR になった（fastapi は最新が 0.168.0 だが、PR は 0.165.1） |
+| backend の pip の PR | `.in` と `.txt` の版の行だけが変わり、CI の「`.txt` が `.in` と合っているか」も通った（#26）。Dependabot の中の pip-compile の版の違いは、問題にならなかった |
+| Vercel | Dependabot の PR でも、プレビューがビルドされた |
+
+これを受けて、次の 2 つを決めた。
+
+### @types/node は major を上げない
+
+- `@types/node` は、Node.js の型（関数の引数や戻り値の形）だけを入れるパッケージで、Node.js 本体ではない。本体は人が上げる（今は 22）。
+- Dependabot は本体の版を知らないので、最新の major（26）に上げる PR を作る。型だけを 26 にすると、22 にはない関数を使っても型チェックが通ってしまう。
+- `dependabot.yml` の `ignore` で、`@types/node` の major を上げないようにした。minor・patch（22 の範囲）は今までどおり上げる。Node.js 本体の major を上げるときに、一緒に人が上げる。
+- `ignore` は、脆弱性を直す PR にも効く。`@types/node` は型だけで、動くコードを含まないので、脆弱性が出ることはほぼない。
+
+### Next.js に AGENTS.md を作らせない
+
+- Next.js 16.5.0（#27 で、minor の更新で入った）から、`next dev` を起動すると、frontend と admin に `AGENTS.md`（AI のコーディングツール向けの説明）が作られるようになった。
+- 中身は Next.js が書き換えるもので、このリポジトリで書いたものではない。また、「Next.js が出す版上げの案内に従う」という指示も含まれ、版の上げ方（Dependabot の PR を見て人が決める）とぶつかる。
+- `next.config.ts` で `agentRules: false` と `experimental.agentUpgrade: false` にして、作らせないようにした。
+- この変化は、CI がすべて緑でも見つからなかった。PR をマージしたあと、手元でイメージを作り直して `git status` を見て気づいた。minor の更新でも動きが変わることがあるので、マージしたあとは手元でも起動し直す。
 
 ## まだ決めていないこと
 
