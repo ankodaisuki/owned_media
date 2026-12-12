@@ -93,5 +93,5 @@
 
 ## まだ決めていないこと
 
-- SQLAlchemy などが中で使うパッケージのバージョンを固定するか（Dependabot を入れるときに一緒に決める）
+- ~~SQLAlchemy などが中で使うパッケージのバージョンを固定するか~~ → 固定することにした（[ADR 003](003-dependency-lock-and-dependabot.md)）
 - プレビューごとに DB の複製を作るか、マイグレーションを GitHub Actions から流すか（テーブルを変える PR が増えたときに決める）
