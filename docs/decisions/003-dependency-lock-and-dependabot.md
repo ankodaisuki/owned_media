@@ -55,7 +55,7 @@
 
 ### Dependabot に見せるもの：Dockerfile・`compose.yaml` は外す
 
-- Dependabot は、Dockerfile の `FROM node:22.23.5-alpine` を上げられる。ただし、同じ版を書いている `.nvmrc`・`.python-version`・README は書き換えない。Dockerfile だけが上がり、ほかの場所と版がずれる。
+- Dockerfile も対象にすると、Dependabot は Dockerfile の `FROM node:22.23.5-alpine` を上げる PR を作る。ただし、同じ版を書いている `.nvmrc`・`.python-version`・README は書き換えない。そのままマージすると、Dockerfile だけが上がり、ほかの場所と版がずれる（たとえば、手元の Docker と CI で Node.js の版が変わる）。
 - Node.js・Python・PostgreSQL の版は、上げる回数も少ないので、人が表（README の「バージョン固定とパッケージ」）のとおりにまとめて上げる。
 
 ### PR のまとめ方：minor・patch はまとめ、major は 1 つずつ
