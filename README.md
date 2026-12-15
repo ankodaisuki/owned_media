@@ -259,13 +259,28 @@ Vercel の API（ステージングとプレビュー）は、Neon の DB を使
 
 ## バージョン固定とパッケージ（セキュリティ方針）
 
-| 種類 | 固定しているバージョン | 書いている場所 |
-|---|---|---|
-| Node.js | 22.23.5 | `.nvmrc`、`frontend/Dockerfile`、`admin/Dockerfile` |
-| Python | 3.12.14 | `.python-version`、`backend/Dockerfile`、`backend/.python-version`（Vercel 用。`3.12` までしか書いていない） |
-| PostgreSQL | 18 | `compose.yaml`、`.github/workflows/ci.yml` |
+この章の「リポジトリの管理者」は、リポジトリのオーナー（リポジトリの URL `github.com/<オーナー>/owned_media` の `<オーナー>` の部分のアカウント）です。Dependabot のアラートのメールも、この人に届きます。開発する人が増えたら、担当を決め直して、ここに書きます。
 
-Node.js・Python・PostgreSQL は、人が上げます。上げるときは、表の「書いている場所」をすべて直します。
+| 種類 | 固定しているバージョン | 書いている場所 | サポート期限 |
+|---|---|---|---|
+| Node.js | 22.23.5 | `.nvmrc`、`frontend/Dockerfile`、`admin/Dockerfile` | 2027-04-30 |
+| Python | 3.12.14 | `.python-version`、`backend/Dockerfile`、`backend/.python-version`（Vercel 用。`3.12` までしか書いていない） | 2028-10-31 |
+| PostgreSQL | 18 | `compose.yaml`、`.github/workflows/ci.yml` | 2030-11-14 |
+
+### Node.js・Python・PostgreSQL を上げるとき
+
+Dependabot と、CI の脆弱性チェック（`npm audit`・`pip-audit`）が調べるのは、パッケージだけです。Node.js・Python・PostgreSQL 本体は調べないので、リポジトリの管理者が、毎月 1 日の Dependabot の PR を処理するときに、次のページもあわせて見ます。
+
+| 種類 | 見るページ |
+|---|---|
+| Node.js | <https://nodejs.org/en/blog/vulnerability> |
+| Python | <https://www.python.org/downloads/>（3.12 の最新版） |
+| PostgreSQL | <https://www.postgresql.org/support/security/> |
+
+- 同じ major の新しい版が出ていたら、その月のうちに上げます。脆弱性を直す版で、深刻度が Critical・High なら、「セキュリティ情報が出たとき」の期限（3 日以内）で上げます。
+- major は、表のサポート期限が切れる前に上げます。期限の 3 か月前には、別の作業として始めます。
+- 上げるときは、表の「書いている場所」をすべて直します。Vercel の設定は [docs/ci-cd.md](docs/ci-cd.md) の「ランタイムのバージョン」を見てください。手元でイメージを作り直して動くことと、CI が緑なのを確かめてからマージします。
+- PostgreSQL は major（18）までしか書いていないので、18 の中の新しい版は自動で入ります（CI は毎回、手元は `docker compose pull db` をしたとき）。major を上げるときは、Neon の DB の版も合わせます。
 
 パッケージは、次のファイルで、間接依存（パッケージが中で使うパッケージ）まで版を固定しています。版は Dependabot が毎月上げるので、ここには書きません。ファイルを見てください。
 
